@@ -24,7 +24,7 @@
       </a>
       {% set items = [
         ('dashboard', '/', 'Dashboard', true),
-        ('deals', '/deals', 'Deals', false),
+        ('deals', '/deals', 'Deals', true),
         ('watchlist', '/watchlist', 'Watchlist', false),
         ('catalog', '/catalog', 'Catalog', false),
         ('sources', '/sources', 'Sources', true),
@@ -64,7 +64,7 @@
 
     <nav class="bottombar" aria-label="Main (mobile)">
       <a href="/" class="{% if nav == 'dashboard' %}is-active{% endif %}">Dashboard</a>
-      <span class="is-disabled">Deals</span>
+      <a href="/deals" class="{% if nav == 'deals' %}is-active{% endif %}">Deals</a>
       <span class="is-disabled">Pipeline</span>
       <a href="/sources" class="{% if nav == 'sources' %}is-active{% endif %}">Sources</a>
     </nav>

@@ -3,6 +3,17 @@
 Status: **approved 2026-11-17**. Built milestone by milestone; see section 11.
 Repo: `tapeDealRadar` (empty, README only). Greenfield. Development on Windows, deployment to a Pi 4.
 
+## Changes since approval
+- **2026-11-17, local first.** Run and refine locally first. The Raspberry Pi deployment and the 08:00
+  newsletter (M5) come after the local app is useful.
+- **2026-11-17, more Romanian sources in M1.** Publi24 (Audio-Video category feed) and LaJumate (audio
+  category feeds) moved from Phase 2 into M1, alongside OLX. Okazii (Cloudflare challenge), Vinted (DataDome)
+  and Facebook (terms) stay capture-only, so the bookmarklet is the next milestone item. Retrospace (dealer
+  prices) and Anuntul.ro (low volume) are registered as planned.
+- **2026-11-17, sweep on command.** Added `retroradar sweep` and the "Run sweep now" button. Repeat sweeps stop
+  at already-known listings; model searches run once per day.
+- **Plain CSS** (custom properties) instead of Tailwind: no build step.
+
 ## Context
 A single-user, self-hosted buying assistant on a Raspberry Pi 4. It finds broken, undervalued, or repairable full-size
 cassette decks and Sony Walkman DD/Pro units, primarily on OLX.ro. It verifies availability with evidence and estimates

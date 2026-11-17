@@ -15,6 +15,7 @@ from retroradar.timeutil import utcnow
 class SourceMode(enum.StrEnum):
     AUTO = "AUTO"  # collected by an adapter
     CAPTURE_ONLY = "CAPTURE_ONLY"  # automation not permitted/feasible; bookmarklet/URL import only
+    PLANNED = "PLANNED"  # permitted, adapter not built yet
 
 
 class SourceHealth(enum.StrEnum):
@@ -48,6 +49,8 @@ class Source(TimestampMixin, Base):
     )
     # Why a source is capture-only or disabled, shown verbatim on the Sources page.
     status_note: Mapped[str | None] = mapped_column(Text)
+    homepage: Mapped[str | None] = mapped_column(String(200))
+    sort_order: Mapped[int] = mapped_column(Integer, default=100)
     last_success_at: Mapped[datetime | None] = mapped_column(DateTime)
     next_run_at: Mapped[datetime | None] = mapped_column(DateTime)
 
@@ -61,13 +64,18 @@ class SourceRun(Base):
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), index=True)
     started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime)
-    status: Mapped[RunStatus] = mapped_column(
-        Enum(RunStatus, native_enum=False, length=20), default=RunStatus.RUNNING
-    )
+    status: Mapped[RunStatus] = mapped_column(Enum(RunStatus, native_enum=False, length=20), default=RunStatus.RUNNING)
     requests: Mapped[int] = mapped_column(Integer, default=0)
     listings_seen: Mapped[int] = mapped_column(Integer, default=0)
     listings_new: Mapped[int] = mapped_column(Integer, default=0)
     listings_changed: Mapped[int] = mapped_column(Integer, default=0)
     errors: Mapped[list] = mapped_column(JSON, default=list)
+    trigger: Mapped[str] = mapped_column(String(20), default="manual")  # scheduled | manual | cli
 
     source: Mapped[Source] = relationship(back_populates="runs")
+
+    @property
+    def duration_seconds(self) -> float | None:
+        if self.finished_at is None:
+            return None
+        return (self.finished_at - self.started_at).total_seconds()

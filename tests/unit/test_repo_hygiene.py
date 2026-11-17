@@ -16,9 +16,7 @@ def test_env_files_and_databases_are_ignored():
 
 
 def test_env_example_is_not_ignored():
-    result = subprocess.run(
-        ["git", "check-ignore", "--no-index", ".env.example"], cwd=ROOT, capture_output=True
-    )
+    result = subprocess.run(["git", "check-ignore", "--no-index", ".env.example"], cwd=ROOT, capture_output=True)
     assert result.returncode == 1
 
 

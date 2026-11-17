@@ -1,0 +1,13 @@
+<span id="recheck-{{ l.id }}" class="recheck"
+      {% if queued %}hx-get="/listing/{{ l.id }}/state" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  {% if not can_recheck %}
+    <span class="muted">Automatic re-check isn't possible for this source — open the listing to check.</span>
+  {% elif queued %}
+    <span class="pill pill-info"><span class="dot pulse" aria-hidden="true"></span>Re-checking…</span>
+  {% else %}
+    {% if done %}<span class="muted">Checked just now.</span>{% endif %}
+    <button class="btn btn-sm" hx-post="/listing/{{ l.id }}/recheck" hx-target="#recheck-{{ l.id }}" hx-swap="outerHTML"
+            title="One request to the ad page">Re-check availability</button>
+    {% if done %}<a class="btn btn-ghost btn-sm" href="/listing/{{ l.id }}">Refresh page</a>{% endif %}
+  {% endif %}
+</span>

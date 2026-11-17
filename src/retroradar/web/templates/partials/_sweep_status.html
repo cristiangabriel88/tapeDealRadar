@@ -1,0 +1,23 @@
+<div id="sweep-status" class="sweep"
+     {% if sweep.running or sweep.queued %}hx-get="/sweep/status" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+  <div class="sweep-main">
+    {% if sweep.running %}
+      <span class="pill pill-warn"><span class="dot pulse" aria-hidden="true"></span>Sweep running</span>
+      <span class="muted">started {{ sweep.running.since_dt | age }} ({{ sweep.running.trigger }}). Pages are fetched a few seconds apart, so this takes a few minutes.</span>
+    {% elif sweep.queued %}
+      <span class="pill pill-info"><span class="dot" aria-hidden="true"></span>Sweep queued</span>
+      <span class="muted">{% if sweep.worker.ok %}waiting for the worker…{% else %}the worker is not running — start it with <code>retroradar worker</code>, or run <code>retroradar sweep</code> in a terminal.{% endif %}</span>
+    {% elif sweep.last %}
+      <span class="muted">Last sweep {{ sweep.last.finished_at_dt | age }} ({{ sweep.last.trigger }}):</span>
+      <span class="mono">{{ sweep.last.new }}</span> <span class="muted">new ·</span>
+      <span class="mono">{{ sweep.last.requests }}</span> <span class="muted">requests</span>
+      {% for s in sweep.last.sources %}
+        <span class="pill pill-{{ {'SUCCESS': 'ok', 'PARTIAL': 'warn', 'FAILED': 'bad'}.get(s.status, 'mute') }}" title="{{ s.errors | join(' | ') }}">{{ s.key }} {{ s.new }} new</span>
+      {% endfor %}
+    {% else %}
+      <span class="muted">No sweep has run yet. The scheduled sweep runs daily at 07:00.</span>
+    {% endif %}
+  </div>
+  <button class="btn btn-primary btn-sm" hx-post="/sweep" hx-target="#sweep-status" hx-swap="outerHTML"
+          {% if sweep.running or sweep.queued %}disabled{% endif %}>Run sweep now</button>
+</div>

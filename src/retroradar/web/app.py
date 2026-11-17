@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -9,16 +10,20 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 from starlette.middleware.sessions import SessionMiddleware
 
 from retroradar import __version__
 from retroradar.config import Settings, get_settings
-from retroradar.db import make_engine, make_session_factory
+from retroradar.db import make_engine, make_session_factory, session_scope
+from retroradar.sources.registry import sync_sources
 from retroradar.timeutil import format_local, humanize_age
 from retroradar.web.auth import LoginRequired, csrf_token
-from retroradar.web.routes import auth, pages
+from retroradar.web.format import money, state_meta
+from retroradar.web.routes import auth, deals, pages
 
 WEB_DIR = Path(__file__).parent
+log = logging.getLogger(__name__)
 
 # Strict CSP: no inline scripts or styles. External listing images are allowed (https:) for thumbnails.
 SECURITY_HEADERS = {
@@ -50,9 +55,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         csrf_token=csrf_token,
         config_problems=settings.problems(),
         has_pending=pages.has_pending,
+        state_meta=state_meta,
     )
-    templates.env.filters.update(age=humanize_age, local=format_local)
+    templates.env.filters.update(age=humanize_age, local=format_local, money=money)
     app.state.templates = templates
+
+    # Register/refresh the marketplace list so the Sources page is complete before the first sweep.
+    try:
+        with session_scope(app.state.session_factory) as session:
+            sync_sources(session)
+    except OperationalError:
+        log.error("database is not initialised; run `retroradar migrate` first")
+        raise
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -86,4 +100,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
     app.include_router(auth.router)
     app.include_router(pages.router)
+    app.include_router(deals.router)
     return app

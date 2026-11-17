@@ -1,30 +1,53 @@
 {% extends "base.html" %}
-{% from "partials/_macros.html" import kpi, empty_state, worker_pill, health_badge %}
+{% from "partials/_macros.html" import kpi, empty_state, worker_pill, health_badge, listing_card %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
 <header class="page-head">
   <div>
     <h1>Dashboard</h1>
-    <p class="muted">Collector health first, then opportunities.</p>
+    <p class="muted">Tape decks, Walkmans and MiniDisc from Romanian marketplaces. Automatic sweep daily at 07:00.</p>
   </div>
   <div class="head-status">{{ worker_pill(worker) }}</div>
 </header>
 
-<section class="health-strip" aria-label="Collector health">
-  {{ kpi('Automated sources', auto_sources | length) }}
-  {{ kpi('Capture-only sources', (sources | length) - (auto_sources | length)) }}
-  {{ kpi('Last morning sweep', 'not scheduled', 'arrives in M5') }}
-  {{ kpi('Last digest', 'not scheduled', 'arrives in M5') }}
+{% include "partials/_sweep_status.html" %}
+
+<section class="health-strip" aria-label="Summary">
+  {{ kpi('New in 24 h', stats.new_24h, 'tape gear, first seen') }}
+  {{ kpi('Active or likely', stats.live, 'tape gear') }}
+  {{ kpi('Verified active', stats.verified, 'confirmed on the ad page') }}
+  {{ kpi('Price drops', stats.drops, 'still active') }}
+</section>
+
+<section class="source-chips" aria-label="Source health">
+  {% for s in auto_sources %}
+  <a class="source-chip" href="/sources" title="{{ s.status_note }}">
+    <strong>{{ s.name }}</strong> {{ health_badge(s.health) }}
+    <span class="muted">{{ 'last success ' ~ (s.last_success_at | age) if s.last_success_at else 'never collected' }}</span>
+  </a>
+  {% endfor %}
+  <a class="source-chip source-chip-muted" href="/sources" title="Okazii, Vinted, Facebook and others can't be collected automatically">
+    <strong>{{ capture_sources | length }} capture-only</strong> <span class="muted">sources · why?</span>
+  </a>
 </section>
 
 {% for s in auto_sources if s.health in ('BLOCKED', 'DEGRADED', 'SUSPENDED') %}
-<div class="notice notice-warn" role="status">{{ s.name }}: {{ s.health }} — {{ s.status_note or 'see Sources' }}</div>
+<div class="notice notice-warn" role="status"><strong>{{ s.name }}: {{ s.health | lower }}.</strong> Its last run had problems; see Sources. Listings from it keep their last known state.</div>
 {% endfor %}
 
 <section class="panel">
-  <h2>Top opportunities</h2>
-  {{ empty_state('No listings yet',
-       'Collection starts with the OLX adapter and browser capture in milestone M1. '
-       ~ 'Nothing here is invented: this stays empty until real listings are collected.') }}
+  <div class="panel-head"><h2>Newest tape gear</h2><a class="btn btn-ghost btn-sm" href="/deals">All deals →</a></div>
+  {% if latest %}
+  <div class="grid">{% for l in latest %}{{ listing_card(l) }}{% endfor %}</div>
+  {% else %}
+  {{ empty_state('No listings yet', 'Press “Run sweep now” above (or run `retroradar sweep`) to collect from OLX, Publi24 and LaJumate. Nothing here is invented.') }}
+  {% endif %}
 </section>
+
+{% if drops %}
+<section class="panel">
+  <div class="panel-head"><h2>Price drops</h2><a class="btn btn-ghost btn-sm" href="/deals?drops=1&sort=drop">All price drops →</a></div>
+  <div class="grid">{% for l in drops %}{{ listing_card(l) }}{% endfor %}</div>
+</section>
+{% endif %}
 {% endblock %}

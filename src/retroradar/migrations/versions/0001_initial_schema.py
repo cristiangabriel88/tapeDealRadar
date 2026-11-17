@@ -89,9 +89,7 @@ def upgrade() -> None:
         sa.Column("finished_at", sa.DateTime(), nullable=True),
         sa.Column(
             "status",
-            sa.Enum(
-                "RUNNING", "SUCCESS", "PARTIAL", "FAILED", name="runstatus", native_enum=False, length=20
-            ),
+            sa.Enum("RUNNING", "SUCCESS", "PARTIAL", "FAILED", name="runstatus", native_enum=False, length=20),
             nullable=False,
         ),
         sa.Column("requests", sa.Integer(), nullable=False),

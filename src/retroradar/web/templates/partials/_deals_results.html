@@ -1,0 +1,15 @@
+{% from "partials/_macros.html" import listing_card, empty_state %}
+<section id="results" class="results">
+  <div class="results-head">
+    <span class="mono">{{ total }}</span> <span class="muted">listing{{ '' if total == 1 else 's' }}</span>
+    {% if not flt.relevant %}<span class="muted">· including non-tape audio</span>{% endif %}
+  </div>
+  {% if listings %}
+  <div id="grid" class="grid">
+    {% for l in listings %}{{ listing_card(l) }}{% endfor %}
+  </div>
+  {% include "partials/_deals_more_button.html" %}
+  {% else %}
+  {{ empty_state('No listings match', 'Try widening the filters, or run a sweep from the Sources page. Nothing is shown that was not actually collected.') }}
+  {% endif %}
+</section>

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import state_pill, price_block %}
+{% block title %}{{ l.title }}{% endblock %}
+{% block content %}
+<nav class="crumbs"><a href="/deals">← Deals</a></nav>
+
+<header class="detail-head">
+  <div class="detail-title">
+    <div class="card-meta"><span class="source-tag">{{ l.source.name }}</span>
+      <span>{{ l.city or 'Location not stated' }}{% if l.region and l.region != l.city %}, {{ l.region }}{% endif %}</span></div>
+    <h1>{{ l.title }}</h1>
+    {{ price_block(l) }}
+    <div class="detail-state">{{ state_pill(l) }}
+      {% if l.availability_evidence %}<span class="muted evidence">Evidence: {{ l.availability_evidence }}</span>{% endif %}</div>
+  </div>
+  <div class="detail-actions">
+    <a class="btn btn-primary" href="{{ l.canonical_url }}" target="_blank" rel="noopener noreferrer">Open on {{ l.source.name }} ↗</a>
+    {% set queued = recheck_pending %}{% include "partials/_recheck_button.html" %}
+  </div>
+</header>
+
+<div class="detail-grid">
+  <section class="panel">
+    {% if l.photos %}
+    <div class="gallery">
+      {% for src in l.photos[:6] %}<a href="{{ src }}" target="_blank" rel="noopener noreferrer"><img src="{{ src }}" alt="Photo {{ loop.index }}" loading="lazy" referrerpolicy="no-referrer"></a>{% endfor %}
+    </div>
+    {% endif %}
+    <h2>Description</h2>
+    {% if l.description %}<p class="description">{{ l.description }}</p>
+    {% else %}<p class="muted">The marketplace's listing feed didn't include a description. Open the listing to read it.</p>{% endif %}
+  </section>
+
+  <aside class="panel">
+    <h2>Facts</h2>
+    <dl class="facts">
+      <div><dt>Marketplace ID</dt><dd class="mono">{{ l.source_listing_id }}</dd></div>
+      <div><dt>Posted</dt><dd>{{ l.posted_at | local if l.posted_at else 'not stated' }}</dd></div>
+      <div><dt>First seen by RetroRadar</dt><dd>{{ l.first_seen_at | local }}</dd></div>
+      <div><dt>Last seen in a feed</dt><dd>{{ l.last_seen_at | local }}</dd></div>
+      <div><dt>Last verified on its page</dt><dd>{{ l.last_verified_at | local if l.last_verified_at else 'never' }}</dd></div>
+      {% if l.valid_to %}<div><dt>Ad expires</dt><dd>{{ l.valid_to | local }}</dd></div>{% endif %}
+      <div><dt>Condition</dt><dd>{{ l.condition or 'not stated' }}</dd></div>
+      <div><dt>Shipping</dt><dd>{{ 'not stated' if l.shipping_available is none else ('courier offered' if l.shipping_available else 'pickup only') }}</dd></div>
+      <div><dt>Seller type</dt><dd>{{ 'not stated' if l.is_business is none else ('business' if l.is_business else 'private') }}</dd></div>
+    </dl>
+  </aside>
+</div>
+
+<section class="panel">
+  <h2>Availability checks</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>When</th><th>How</th><th>HTTP</th><th>Result</th><th>Evidence</th></tr></thead>
+      <tbody>
+      {% for c in l.checks[:20] %}
+        {% set label, tone, why = state_meta(c.result) %}
+        <tr>
+          <td class="mono">{{ c.checked_at | local }}</td>
+          <td>{{ c.method | replace('_', ' ') | lower }}</td>
+          <td class="mono">{{ c.http_status or '' }}</td>
+          <td><span class="pill pill-{{ tone }}">{{ label }}</span>{% if not c.applied %} <span class="muted" title="Did not change the listing's state">(not applied)</span>{% endif %}</td>
+          <td class="muted">{{ c.evidence or '' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>History</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>When</th><th>Change</th><th>Price</th><th>State</th></tr></thead>
+      <tbody>
+      {% for o in l.observations | reverse %}
+        <tr>
+          <td class="mono">{{ o.observed_at | local }}</td>
+          <td>{{ {'NEW': 'First seen', 'PRICE': 'Price changed', 'STATE': 'Availability changed', 'CONTENT': 'Text edited'}[o.kind] }}</td>
+          <td class="mono">{{ o.price | money(o.currency) }}</td>
+          <td>{{ state_meta(o.availability)[0] }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -57,8 +57,6 @@ def csrf_from(html: str) -> str:
 @pytest.fixture
 def logged_in(client):
     token = csrf_from(client.get("/login").text)
-    resp = client.post(
-        "/login", data={"password": TEST_PASSWORD, "csrf_token": token}, follow_redirects=False
-    )
+    resp = client.post("/login", data={"password": TEST_PASSWORD, "csrf_token": token}, follow_redirects=False)
     assert resp.status_code == 303
     return client

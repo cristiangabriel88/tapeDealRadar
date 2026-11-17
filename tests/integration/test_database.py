@@ -17,9 +17,7 @@ def test_migrations_match_models(migrated):
     """Fails if a model was changed without generating a migration."""
     engine = make_engine(migrated)
     with engine.connect() as conn:
-        diff = compare_metadata(
-            MigrationContext.configure(conn, opts={"render_as_batch": True}), Base.metadata
-        )
+        diff = compare_metadata(MigrationContext.configure(conn, opts={"render_as_batch": True}), Base.metadata)
     engine.dispose()
     assert diff == []
 

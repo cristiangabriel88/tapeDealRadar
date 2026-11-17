@@ -1,4 +1,4 @@
-"""Command-line entry point: `retroradar web | worker | migrate | makemigration | hash-password`."""
+"""CLI entry point: `retroradar web|worker|sweep|recheck|migrate|makemigration|hash-password`."""
 
 from __future__ import annotations
 
@@ -32,6 +32,47 @@ def _cmd_worker(_args) -> int:
     settings = get_settings()
     configure_logging(settings.log_level)
     run_worker(settings)
+    return 0
+
+
+def _cmd_sweep(args) -> int:
+    from retroradar.db import make_engine, make_session_factory
+    from retroradar.jobs.sweep import SweepAlreadyRunning, SweepOptions, run_sweep
+
+    settings = get_settings()
+    configure_logging("WARNING")  # progress lines are printed; keep logs for real problems
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    factory = make_session_factory(make_engine(settings))
+    options = SweepOptions(
+        sources=args.source or None,
+        include_daily=True if args.daily else (False if args.no_daily else None),
+        verify=not args.no_verify,
+        verify_cap=args.verify_cap,
+        trigger="cli",
+    )
+    try:
+        result = run_sweep(factory, options, progress=lambda m: print(m, flush=True))
+    except SweepAlreadyRunning as exc:
+        print(f"Not started: {exc}.", file=sys.stderr)
+        return 2
+    print()
+    for s in result["sources"]:
+        print(
+            f"{s['key']:>10}: {s['status']:<8} requests={s['requests']:<4} seen={s['seen']:<4} new={s['new']:<4}"
+            f" changed={s['changed']:<3} verified={s['verified']} gone={s['gone']}"
+        )
+        for err in s["errors"][:5]:
+            print(f"{'':>12}! {err}")
+    return 0 if all(s["status"] != "FAILED" for s in result["sources"]) else 1
+
+
+def _cmd_recheck(args) -> int:
+    from retroradar.db import make_engine, make_session_factory
+    from retroradar.jobs.sweep import recheck_listing
+
+    factory = make_session_factory(make_engine(get_settings()))
+    print(recheck_listing(factory, args.listing_id))
     return 0
 
 
@@ -70,13 +111,22 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("web", help="run the web interface").set_defaults(func=_cmd_web)
     sub.add_parser("worker", help="run the background scheduler").set_defaults(func=_cmd_worker)
+    sw = sub.add_parser("sweep", help="collect listings now (same as the 07:00 sweep)")
+    sw.add_argument("--source", action="append", help="only this source key (repeatable): olx, publi24, lajumate")
+    daily = sw.add_mutually_exclusive_group()
+    daily.add_argument("--daily", action="store_true", help="force the model/keyword searches")
+    daily.add_argument("--no-daily", action="store_true", help="skip the model/keyword searches")
+    sw.add_argument("--no-verify", action="store_true", help="skip ad-page availability checks")
+    sw.add_argument("--verify-cap", type=int, default=25, help="max ad pages checked per source (default 25)")
+    sw.set_defaults(func=_cmd_sweep)
+    rc = sub.add_parser("recheck", help="re-check one listing's availability (one request)")
+    rc.add_argument("listing_id", type=int)
+    rc.set_defaults(func=_cmd_recheck)
     sub.add_parser("migrate", help="upgrade the database schema").set_defaults(func=_cmd_migrate)
     mk = sub.add_parser("makemigration", help="autogenerate a migration (development)")
     mk.add_argument("message")
     mk.set_defaults(func=_cmd_makemigration)
-    sub.add_parser("hash-password", help="create the login password hash").set_defaults(
-        func=_cmd_hash_password
-    )
+    sub.add_parser("hash-password", help="create the login password hash").set_defaults(func=_cmd_hash_password)
     args = parser.parse_args(argv)
     return args.func(args)
 
