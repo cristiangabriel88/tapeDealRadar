@@ -34,6 +34,7 @@ def deals(request: Request, session: Session = Depends(get_db)):
         "page_size": PAGE_SIZE,
         "sources": _source_options(session),
         "brands": BRAND_OPTIONS,
+        "rates": Assumptions.load(session).rate_table(),
     }
     if is_htmx(request):
         template = "partials/_deals_more.html" if flt.offset else "partials/_deals_results.html"
@@ -51,6 +52,7 @@ def listing_detail(listing_id: int, request: Request, session: Session = Depends
         "l": listing,
         "can_recheck": listing.source.key in adapter_classes(),
         "recheck_pending": _recheck_pending(session, listing_id),
+        "rates": Assumptions.load(session).rate_table(),
     }
     if listing.is_broken:
         assumptions = Assumptions.load(session)

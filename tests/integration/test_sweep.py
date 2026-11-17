@@ -18,6 +18,7 @@ from retroradar.models import AppSetting, Availability, Listing, Source, SourceH
 from retroradar.sources.http import PoliteClient
 
 FIX = Path(__file__).parents[1] / "fixtures"
+RO = ["olx", "publi24", "lajumate"]  # the sites FakeSites serves
 
 
 def page(*parts) -> str:
@@ -67,22 +68,24 @@ def client_factory(sites):
 
 
 def test_sweep_collects_from_all_automated_sources(session_factory, client_factory, sites):
-    result = run_sweep(session_factory, SweepOptions(include_daily=False, verify_cap=3), client_factory)
+    result = run_sweep(session_factory, SweepOptions(sources=RO, include_daily=False, verify_cap=3), client_factory)
     by_key = {s["key"]: s for s in result["sources"]}
-    assert set(by_key) == {"olx", "publi24", "lajumate"}
+    assert set(by_key) == set(RO)
     assert all(s["status"] == "SUCCESS" for s in by_key.values()), by_key
     with session_scope(session_factory) as s:
         counts = dict(s.execute(select(Source.key, func.count(Listing.id)).join(Listing).group_by(Source.key)).all())
         assert counts["olx"] == 8 and counts["publi24"] == 8 and counts["lajumate"] == 7
-        assert all(src.health == SourceHealth.HEALTHY for src in s.scalars(select(Source).where(Source.mode == "AUTO")))
+        health = dict(s.execute(select(Source.key, Source.health)).all())
+        assert all(health[key] == SourceHealth.HEALTHY for key in by_key)
+        assert health["olx_pl"] == SourceHealth.UNKNOWN
     # Every request went to an allowed page; never to OLX's /api/ or a search URL that robots.txt forbids.
     assert not [u for u in sites.requests if "/api/" in u or "/search?" in u or "/anunturi/?" in u]
 
 
 def test_second_sweep_stops_early_and_adds_nothing(session_factory, client_factory, sites):
-    run_sweep(session_factory, SweepOptions(include_daily=False, verify=False), client_factory)
+    run_sweep(session_factory, SweepOptions(sources=RO, include_daily=False, verify=False), client_factory)
     first = len(sites.requests)
-    result = run_sweep(session_factory, SweepOptions(include_daily=False, verify=False), client_factory)
+    result = run_sweep(session_factory, SweepOptions(sources=RO, include_daily=False, verify=False), client_factory)
     assert result["new"] == 0
     assert len(sites.requests) - first <= first  # stops after the first page of each feed
     with session_scope(session_factory) as s:
@@ -90,10 +93,10 @@ def test_second_sweep_stops_early_and_adds_nothing(session_factory, client_facto
 
 
 def test_blocked_source_does_not_stop_others_or_touch_listings(session_factory, client_factory, sites):
-    run_sweep(session_factory, SweepOptions(include_daily=False, verify=False), client_factory)
+    run_sweep(session_factory, SweepOptions(sources=RO, include_daily=False, verify=False), client_factory)
     challenge = "<html><title>Just a moment...</title><script src='/cdn-cgi/challenge-platform/x'></script></html>"
     sites.overrides["publi24.ro/anunturi"] = (403, challenge, {})
-    result = run_sweep(session_factory, SweepOptions(include_daily=False, verify=False), client_factory)
+    result = run_sweep(session_factory, SweepOptions(sources=RO, include_daily=False, verify=False), client_factory)
     by_key = {s["key"]: s for s in result["sources"]}
     assert by_key["publi24"]["status"] == "FAILED"
     assert by_key["olx"]["status"] == "SUCCESS" and by_key["lajumate"]["status"] == "SUCCESS"
@@ -131,7 +134,8 @@ def test_only_one_sweep_at_a_time(session_factory, client_factory):
 
 
 def test_runs_are_recorded(session_factory, client_factory):
-    run_sweep(session_factory, SweepOptions(include_daily=False, verify=False, trigger="cli"), client_factory)
+    options = SweepOptions(sources=RO, include_daily=False, verify=False, trigger="cli")
+    run_sweep(session_factory, options, client_factory)
     with session_scope(session_factory) as s:
         runs = s.scalars(select(SourceRun)).all()
         assert len(runs) == 3

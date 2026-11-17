@@ -1,9 +1,11 @@
-"""OLX.ro adapter.
+"""OLX adapters: OLX.ro, plus OLX.bg, OLX.pl and OLX.pt, which run on the same platform and page format.
 
 OLX pages embed their data as `window.__PRERENDERED_STATE__ = "<json string>"`:
 - search/category pages: state.listing.listing.ads (+ totalPages)
 - ad pages: state.ad.ad (status "active", isActive) or state.ad.statusCode == 404 for removed ads.
-robots.txt allows these HTML pages; /api/, */ajax/ and */rss/ are disallowed and never used.
+robots.txt allows these HTML pages; /api/, */ajax/ and */rss/ are disallowed and never used. OLX.bg and OLX.pt
+also disallow `?q=` query parameters, which is why searches use the path form (/ads/q-<words>/).
+The other countries are searched once a day with local-language queries; their category feeds aren't read.
 Seller names, user ids and contact details are deliberately not extracted.
 """
 
@@ -73,9 +75,18 @@ DAILY_QUERIES = [
 ]
 
 
-def _query_feed(q: str) -> Feed:
+# Brands and series searched in every country, after the local words for tape gear.
+BRAND_QUERIES = [
+    "nakamichi", "akai gx", "sony tc-k", "technics rs", "pioneer ct", "aiwa", "teac", "denon", "kenwood kx",
+    "yamaha kx", "revox", "tandberg", "marantz", "sansui", "jvc td", "harman kardon", "walkman", "minidisc",
+]  # fmt: skip
+
+
+def _query_feed(q: str, search_path: str = "/oferte/q-{}/", prefix: str = "olx") -> Feed:
     slug = quote(q.replace(" ", "-"))
-    return Feed(f"olx-q-{q.replace(' ', '-')}", f'Search "{q}"', f"/oferte/q-{slug}/", max_pages=1, daily_only=True)
+    return Feed(
+        f"{prefix}-q-{q.replace(' ', '-')}", f'Search "{q}"', search_path.format(slug), max_pages=1, daily_only=True
+    )
 
 
 def extract_state(html: str) -> dict | None:
@@ -118,7 +129,10 @@ def ad_to_raw(ad: dict) -> RawListing:
         region=location.get("regionName"),
         lat=geo.get("lat"),
         lon=geo.get("lon"),
-        shipping_available=contact.get("courier"),
+        # Only an offered delivery is a statement; no courier just means OLX's own delivery isn't used.
+        shipping_available=True
+        if contact.get("courier") or ((ad.get("delivery") or {}).get("rock") or {}).get("active")
+        else None,
         category=str((ad.get("category") or {}).get("id") or "") or None,
         photos=[p.split(";")[0] + ";s=1000x700" for p in (ad.get("photos") or [])[:8]],
         posted_at=_dt(ad.get("createdTime")),
@@ -162,18 +176,21 @@ def classify_ad(status: int, html: str) -> AvailabilityResult:
 class OlxAdapter(SourceAdapter):
     key = "olx"
     base_url = BASE_URL
+    search_path = "/oferte/q-{}/"
+    queries = DAILY_QUERIES
 
     def feeds(self) -> list[Feed]:
-        return CATEGORY_FEEDS + [_query_feed(q) for q in DAILY_QUERIES]
+        category = CATEGORY_FEEDS if self.key == "olx" else []
+        return category + [_query_feed(q, self.search_path, self.key.replace("_", "-")) for q in self.queries]
 
     def page_url(self, feed: Feed, page: int) -> str:
-        url = f"{BASE_URL}{feed.path}?{NEWEST}"
+        url = f"{self.base_url}{feed.path}?{NEWEST}"
         return url if page <= 1 else f"{url}&page={page}"
 
     def fetch_page(self, feed: Feed, page: int) -> SearchPage:
         resp = self.client.get(self.page_url(feed, page))
         if resp.status_code != 200:
-            raise ValueError(f"OLX feed {feed.key} page {page}: HTTP {resp.status_code}")
+            raise ValueError(f"{self.key} feed {feed.key} page {page}: HTTP {resp.status_code}")
         return parse_search(resp.text, page)
 
     def check(self, url: str) -> AvailabilityResult:
@@ -183,3 +200,25 @@ class OlxAdapter(SourceAdapter):
                 Availability.UNKNOWN, resp.status_code, f"redirected to {resp.headers.get('location')}"
             )
         return classify_ad(resp.status_code, resp.text)
+
+
+class OlxBgAdapter(OlxAdapter):
+    key = "olx_bg"
+    base_url = "https://www.olx.bg"
+    search_path = "/ads/q-{}/"
+    # Bulgarian titles mix Cyrillic and Latin ("Дек Technics", "касетъчен дек"). Prices are in EUR since 2026.
+    queries = ["касетъчен дек", "дек", "касетофон", "tape deck", "cassette deck", "уокмен", *BRAND_QUERIES]
+
+
+class OlxPlAdapter(OlxAdapter):
+    key = "olx_pl"
+    base_url = "https://www.olx.pl"
+    search_path = "/oferty/q-{}/"
+    queries = ["magnetofon kasetowy", "deck kasetowy", "magnetofon", "tape deck", *BRAND_QUERIES]
+
+
+class OlxPtAdapter(OlxAdapter):
+    key = "olx_pt"
+    base_url = "https://www.olx.pt"
+    search_path = "/ads/q-{}/"
+    queries = ["leitor de cassetes", "deck cassetes", "tape deck", "gravador cassetes", *BRAND_QUERIES]

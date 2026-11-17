@@ -12,6 +12,16 @@ Repo: `tapeDealRadar` (empty, README only). Greenfield. Development on Windows, 
   prices) and Anuntul.ro (low volume) are registered as planned.
 - **2026-11-17, sweep on command.** Added `retroradar sweep` and the "Run sweep now" button. Repeat sweeps stop
   at already-known listings; model searches run once per day.
+- **2026-11-17, sources outside Romania.** The user asked for every marketplace that can be collected, in Romania
+  and abroad. Re-checked: Vinted's robots.txt allows its catalog and it served plain requests, so it is automated
+  (vinted.ro already includes buyable PL/CZ/HU/GR/HR items). Added Anuntul.ro, OLX.bg/.pl/.pt, Kleinanzeigen.de,
+  Marktplaats.nl, 2dehands.be, Bazoš.cz/.sk, Aukro.cz, Bolha.com, ss.com, DBA.dk and Tori.fi. Not automated:
+  Blocket (robots.txt requires written permission), Njuškalo, Okazii, Milanuncios, Skelbiu, Okidoki (bot
+  protection), Sbazar and Vatera (robots.txt). Non-EU markets (UK, CH, NO, RS, UA) were left out: customs and
+  import VAT would eat the margin.
+  Rules: outside Romania, listings that say pickup only are hidden (structured delivery field first, then ad text
+  in each language); comparables come from Romanian listings only; prices convert at the ECB's daily rates
+  (BNR's XML feed no longer exists); up to four sites are swept side by side.
 - **Plain CSS** (custom properties) instead of Tailwind: no build step.
 
 ## Context

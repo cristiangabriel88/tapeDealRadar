@@ -1,6 +1,6 @@
 """The collection sweep: run at 07:00 by the worker, or on demand (Sources page button / `retroradar sweep`).
 
-Per enabled automated source:
+First the day's exchange rates (one ECB request, once a day), then per enabled automated source:
 1. Read each newest-first feed page by page, stopping as soon as a page brings nothing new. A repeated sweep
    therefore costs about one request per feed.
 2. Model/keyword query feeds run only on the first sweep of the local day.
@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -22,6 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from retroradar.db import session_scope
+from retroradar.fx import refresh_rates
 from retroradar.models import (
     AppSetting,
     Availability,
@@ -55,6 +57,7 @@ class SweepOptions:
     verify: bool = True
     verify_cap: int = 25  # ad-page checks per source per sweep
     trigger: str = "manual"
+    parallel: int = 4  # sources swept at the same time (never two requests at once to one site)
 
 
 @dataclass
@@ -133,14 +136,20 @@ def run_sweep(
             f"Sweep started: {', '.join(keys) or 'no enabled sources'}"
             f"{' (incl. daily searches)' if include_daily else ''}"
         )
+        if fx := refresh_rates(factory, client_factory):
+            progress(f"  Exchange rates: ECB {fx['date']}, 1 EUR = {fx['rates']['EUR']:.4f} RON")
 
-        summaries = []
-        for key in keys:
+        def sweep_one(key: str) -> SourceSummary | None:
             with client_factory() as client:
-                summary = _sweep_source(
-                    factory, key, make_adapter(key, client), client, options, include_daily, progress
-                )
-            summaries.append(summary)
+                adapter = make_adapter(key, client)
+                # Sources with only daily searches (the foreign ones) have nothing to do on a later sweep that day.
+                if not include_daily and all(feed.daily_only for feed in adapter.feeds()):
+                    return None
+                return _sweep_source(factory, key, adapter, client, options, include_daily, progress)
+
+        # Every source is a different site, each with its own polite client, so a few run side by side.
+        with ThreadPoolExecutor(max_workers=max(1, options.parallel)) as pool:
+            summaries = [s for s in pool.map(sweep_one, keys) if s is not None]
 
         result = {
             "started_at": started.isoformat(),

@@ -23,7 +23,7 @@ from retroradar.pipeline.valuation import MIN_COMPS, effective_model
 from retroradar.sources.http import AccessBlocked, PoliteClient
 from retroradar.sources.olx import OlxAdapter, _query_feed
 from retroradar.timeutil import ensure_utc, utcnow
-from retroradar.web.queries import LIVE_STATES
+from retroradar.web.queries import LIVE_STATES, VISIBLE
 
 log = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ def _wanted_models(session: Session, listing_ids: list[int] | None) -> list[Mode
     if listing_ids:
         stmt = stmt.where(Listing.id.in_(listing_ids))
     else:
-        stmt = stmt.where(Listing.is_relevant.is_(True), Listing.availability.in_(LIVE_STATES))
+        stmt = stmt.where(Listing.is_relevant.is_(True), Listing.availability.in_(LIVE_STATES), VISIBLE)
     models: dict[str, ModelId] = {}
     for listing in session.scalars(stmt.order_by(Listing.first_seen_at.desc())):
         model = effective_model(listing)

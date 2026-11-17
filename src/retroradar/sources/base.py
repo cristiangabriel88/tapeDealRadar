@@ -28,9 +28,10 @@ class RawListing:
     condition: str | None = None
     city: str | None = None
     region: str | None = None
-    country: str = "RO"
+    country: str | None = None  # ISO code; None = the source's own country
     lat: float | None = None
     lon: float | None = None
+    # True: shipping offered; False: the ad explicitly says pickup only / no shipping; None: not stated.
     shipping_available: bool | None = None
     category: str | None = None
     photos: list[str] = field(default_factory=list)
@@ -88,7 +89,10 @@ def normalize_currency(value: str | None) -> str | None:
     if not value:
         return None
     v = value.strip().upper().rstrip(".")
-    return {"LEI": "RON", "LEU": "RON", "RON": "RON", "€": "EUR", "EUR": "EUR", "EURO": "EUR"}.get(v, v[:3])
+    return {
+        "LEI": "RON", "LEU": "RON", "RON": "RON", "€": "EUR", "EUR": "EUR", "EURO": "EUR",
+        "ZŁ": "PLN", "ZL": "PLN", "KČ": "CZK", "LV": "BGN", "ЛВ": "BGN", "£": "GBP",
+    }.get(v, v[:3])  # fmt: skip
 
 
 def blocked_result(status: int, evidence: str) -> AvailabilityResult:

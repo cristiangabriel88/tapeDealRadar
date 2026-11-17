@@ -35,9 +35,12 @@
 </span>
 {%- endmacro %}
 
-{% macro price_block(l) -%}
+{% macro price_block(l, rates=none) -%}
 <div class="price mono">
   <span class="price-now">{{ l.price | money(l.currency) }}</span>
+  {%- if rates and l.price is not none and l.currency not in (none, 'RON') and rates.get(l.currency) %}
+  <span class="price-note">≈ {{ (l.price * rates[l.currency]) | round | money('RON') }}</span>
+  {%- endif %}
   {%- if l.price_dropped %}
   <s class="price-was">{{ l.previous_price | money(l.currency) }}</s>
   <span class="badge badge-drop">−{{ ((1 - l.price / l.previous_price) * 100) | round | int }}%</span>
@@ -79,7 +82,7 @@
 </div>
 {%- endmacro %}
 
-{% macro listing_card(l, a=none) -%}
+{% macro listing_card(l, a=none, rates=none) -%}
 <article class="card">
   <a class="card-media" href="/listing/{{ l.id }}" tabindex="-1" aria-hidden="true">
     {% if l.image_url %}<img src="{{ l.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">
@@ -91,7 +94,7 @@
       <span>{{ l.city or 'Location not stated' }}{% if l.region and l.region != l.city %}, {{ l.region }}{% endif %}</span>
     </div>
     <h3 class="card-title"><a href="/listing/{{ l.id }}">{{ l.title }}</a></h3>
-    {{ price_block(l) }}
+    {{ price_block(l, rates) }}
     {{ state_pill(l) }}
     {% if a %}{{ repair_block(l, a) }}{% endif %}
     <dl class="card-facts">

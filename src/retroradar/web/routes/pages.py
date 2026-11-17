@@ -13,6 +13,7 @@ from retroradar.jobs.sweep import last_sweep, sweep_running
 from retroradar.jobs.worker import HEARTBEAT_KEY, HEARTBEAT_SECONDS
 from retroradar.models import JobRequest, JobStatus, Source, SourceMode, SourceRun
 from retroradar.models.settings import get_value
+from retroradar.pipeline.valuation import Assumptions
 from retroradar.timeutil import ensure_utc, utcnow
 from retroradar.web.auth import require_user, verify_csrf
 from retroradar.web.deps import get_db, render
@@ -72,6 +73,7 @@ def dashboard(request: Request, session: Session = Depends(get_db)):
             "stats": dashboard_stats(session),
             "latest": latest[:12],
             "drops": drops[:6],
+            "rates": Assumptions.load(session).rate_table(),
             "sweep": sweep_state(session),
         },
     )

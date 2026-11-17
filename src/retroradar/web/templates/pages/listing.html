@@ -10,7 +10,7 @@
     <div class="card-meta"><span class="source-tag">{{ l.source.name }}</span>
       <span>{{ l.city or 'Location not stated' }}{% if l.region and l.region != l.city %}, {{ l.region }}{% endif %}</span></div>
     <h1>{{ l.title }}</h1>
-    {{ price_block(l) }}
+    {{ price_block(l, rates) }}
     <div class="detail-state">{{ state_pill(l) }}
       {% if l.availability_evidence %}<span class="muted evidence">Evidence: {{ l.availability_evidence }}</span>{% endif %}</div>
   </div>
@@ -79,7 +79,7 @@
         <div><dt>Repair{% if l.repair_cost_override is not none %} (your figure for this item){% endif %}</dt><dd class="mono">−{{ e.repair | round | money('RON') }}</dd></div>
         <div><dt>Shipping to buyer</dt><dd class="mono">−{{ e.shipping | round | money('RON') }}</dd></div>
         {% if e.fees %}<div><dt>Selling fee ({{ '%g' | format(assumptions.fee_pct) }}%)</dt><dd class="mono">−{{ e.fees | round | money('RON') }}</dd></div>{% endif %}
-        <div><dt>Asking price{% if l.currency == 'EUR' %} (at {{ '%g' | format(assumptions.eur_ron) }} RON/EUR){% endif %}</dt><dd class="mono">{{ '−' ~ (a.price_ron | round | money('RON')) if a.price_ron is not none else 'not stated' }}</dd></div>
+        <div><dt>Asking price{% if l.currency not in (none, 'RON') and assumptions.rate(l.currency) %} (at {{ '%.4g' | format(assumptions.rate(l.currency)) }} RON/{{ l.currency }}){% endif %}</dt><dd class="mono">{{ '−' ~ (a.price_ron | round | money('RON')) if a.price_ron is not none else 'not stated' }}</dd></div>
         {% if e.profit is not none %}
         <div><dt>Estimated profit if fixed</dt><dd class="mono repair-total tone-{{ 'ok' if e.profit >= 0 else 'bad' }}">{{ e.profit | signed }} <span class="muted">({{ e.profit_low | signed }} … {{ e.profit_high | signed }})</span></dd></div>
         {% endif %}

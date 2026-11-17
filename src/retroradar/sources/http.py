@@ -55,6 +55,12 @@ def detect_block(response: httpx.Response) -> str | None:
     """Return a reason if the response is an access block/challenge, not real content."""
     if response.status_code == 429:
         return "rate limited (429)"
+    # AWS WAF (Marktplaats, 2dehands) answers with a 202/405 JavaScript challenge page.
+    if response.status_code in (202, 405) and "awswaf" in response.text[:20000].lower():
+        return "bot challenge (AWS WAF)"
+    # ShieldSquare (Bolha, Njuškalo) redirects to its validation page instead of answering.
+    if response.is_redirect and "perfdrive.com" in response.headers.get("location", ""):
+        return "bot challenge (ShieldSquare)"
     if response.status_code in (401, 403, 503):
         head = response.text[:20000].lower()
         for marker in CHALLENGE_MARKERS:

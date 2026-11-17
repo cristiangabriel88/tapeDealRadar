@@ -1,0 +1,154 @@
+# Here is our sitemap (this line is independent of UA blocks, per the spec)
+Sitemap: https://www.2dehands.be/sitemap/sitemap.xml
+
+#Please keep blocking of all URLs in place for at least 2 years after removing a specific module
+
+# Google ad crawler (AdSense/Ad Manager): keep all pages crawlable so SEO disallows below do not block ads
+User-agent: Mediapartners-Google
+Allow: /
+
+User-agent: *
+
+Disallow: /experiences/*
+Disallow: /*/asq/
+Disallow: /4282/mpnl.*
+Disallow: /LR/*
+Disallow: /4282/web/mpnl.*
+Disallow: /messages*
+Disallow: /notifications*
+Disallow: /plaats/*
+Disallow: /i/adinfo/*
+Disallow: /admanager/*
+
+#SOI subpage
+
+Disallow: /u/*/*/q/*
+Disallow: /u/*/*/l/*
+Disallow: /u/*/*/f/*
+
+# login, confirm and forgot password pages
+Disallow: /account/wachtwoordvergeten.html
+Disallow: /account/wachtwoordinstellen.html
+Disallow: /account/password-reset/initiate.html
+Disallow: /account/password-reset/confirm.html
+Disallow: /account/confirm.html
+Disallow: /account/login.html?target=*
+Disallow: /account/createAccount.html
+Disallow: /account/loginSuccess.html
+Disallow: /account/login.html
+Disallow: /account/password-reset/secure-redirect-new-password.html
+Disallow: /accounts/authentication/logout
+Disallow: /account/oauth/login.html
+
+Disallow: /identity/v2/reset-password
+Disallow: /identity/v2/new-password
+Disallow: /identity/v2/confirm
+Disallow: /identity/v2/login
+Disallow: /identity/v2/create-account
+Disallow: /identity/v2/logout
+Disallow: /identity/v2/two-factor-auth-setup
+Disallow: /identity/v2/delete-account
+Disallow: /identity/v2/delete-account/confirm
+Disallow: /identity/v2/change-email/initiate
+Disallow: /identity/v2/mid.js
+Disallow: /identity/mid.js
+
+# mymp pages
+Disallow: /mymp/
+
+# ASQ pages
+Disallow: /asq.html
+Disallow: /asq
+
+# SYI Pages
+Disallow: /syi/
+
+# Flagging/tipping ads
+Disallow: /flag/
+
+# bidding on ads
+Disallow: /bid/
+
+# external url redirects
+Disallow: /externalUrl/
+
+# google analytics
+Disallow: /EVIP/*
+Disallow: /VIP/*
+Disallow: /L1PAGE/*
+Disallow: /L1.5PAGE/*
+Disallow: /*ebayimg.com/*/s/*
+Disallow: /metrics/
+Disallow: /wijzigAdvertentie/
+
+#korean spam
+Disallow: /search?q=*
+
+#legacy
+
+Disallow: /callback/
+Disallow: /beheer/
+Disallow: /page_personnelle/
+Disallow: /evaluation_profil.html
+Disallow: /rating.html
+Disallow: /login.html
+Disallow: /session_ouvrir.html
+Disallow: /loguit.html
+Disallow: /session_fermer.html
+Disallow: /registreer/
+Disallow: /sinscrire/
+Disallow: /bevestig/
+Disallow: /confirmez/
+Disallow: /transactie/
+Disallow: /transaction/
+Disallow: /bestelling/
+Disallow: /commande/
+Disallow: /afrekenen/
+Disallow: /payer/
+Disallow: /1006750/
+Disallow: /7195/
+Disallow: /219305991/
+Disallow: /advertentie/*/stuur_door/
+Disallow: /annonce/*/transferer_annonce/
+Disallow: /advertentie/*/reactie/
+Disallow: /annonce/*/reaction/
+Disallow: /beheer/chat/
+Disallow: /page_personnelle/messagerie_instantanee/
+
+# prevent unnecessary crawling
+Disallow: /lrp/api/audience-targeting
+Disallow: /lrp/api/banner-data
+Disallow: /lrp/api/complementary-listings*
+Disallow: /px/fb*
+
+# Block VIPs with parameters
+Disallow: /a/*/*/m*.html?c=*
+Disallow: /a/*/*/a*.html?c=*
+Disallow: /v/*/*/m*?c=*
+Disallow: /v/*/*/a*?c=*
+Disallow: /a/*/*/m*.html*correlationId=*
+Disallow: /a/*/*/a*.html*correlationId=*
+Disallow: /v/*/*/m*correlationId=*
+Disallow: /v/*/*/a*correlationId=*
+
+#block homepage feeds
+Disallow: /?type=*
+
+#block kijkinuwwijk parameters
+Disallow: /kijkinuwwijk.html?m_i=*
+
+#block undefined URLs
+Disallow: */undefined*
+
+#171224 addition
+Disallow: /v/api/similar-items*
+Disallow: /v/api/feed-items*
+Disallow: /v/api/seller-response-rate/*
+Disallow: /v/api/seller-profile/*
+Disallow: /lrp/api/lrp-url-redirect*
+Disallow: /lrp/api/search*
+Disallow: /lp/api/listings*
+Disallow: *login=*
+
+#Filter-release-test
+Disallow: */n/*

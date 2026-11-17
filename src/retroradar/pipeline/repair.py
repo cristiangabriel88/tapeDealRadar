@@ -14,19 +14,39 @@ from dataclasses import dataclass
 
 from retroradar.pipeline.relevance import BRAND_RE, fold
 
-_NEGATED = re.compile(r"\b(fara|nu are|niciun|nici un|zero) (\w+ )?(defect\w*|reparati\w*)")
+_NEGATED = re.compile(
+    r"\b(fara|nu are|niciun|nici un|zero|без|bez|ohne|zonder|sem|utan|uden|ilman) (\w+ )?"
+    r"(defect\w*|defekt\w*|дефект\w*|reparati\w*)"
+)
+
+# Other languages, folded: DE, PL, BG, PT, NL, CZ/SK, SE/DK/FI, HR/SI, LV.
+_FOREIGN_BROKEN = (
+    r"fur bastler|bastler\w*|ohne funktion|ersatzteil\w*|"
+    r"uszkodzon\w*|niesprawn\w*|na czesci|nie dziala\w*|"
+    r"за части|не работи|повреден\w*|дефект\w*|"
+    r"avariad\w*|para pecas|nao funciona|para (reparar|restauro)|"
+    r"kapot\w*|voor onderdelen|werkt niet|niet werkend|opknapper|"
+    r"nefunkcn\w*|na (dily|diely|opravu|nd)|treba opravit|vadn\w*|poskozen\w*|pokazen\w*|nefunguje|"
+    r"не работает|на запчасти|"
+    r"trasig\w*|for delar|fungerar inte|skal repareres|virker ikke|til reservedele|i stykker|"
+    r"viallinen|pikkuvikainen|rikki|ei toimi|varaosi\w*|za popravilo|poskodovan\w*|"
+    r"neispravan\w*|za dijelove|ne radi|pokvar\w*|za dele|ne deluje|bojat\w*|nestrada\w*|"
+    r"για επισκευη|needs (a )?new belt|necesita cure\w*"
+)
 
 _TITLE_BROKEN = re.compile(
     r"\b(defect\w*|defekt\w*|nefunctional\w*|nu (merge|functioneaza|porneste)|broken|faulty|for parts|"
-    r"(pentru|pt\.?|de) (piese|reparat\w*|restaurare|reconditionare)|piese sau|spares or repair)\b|"
-    r"(?<!\d )\bpiese$|\breparati[ie]$"
+    r"(pentru|pt\.?|de) (piese|reparat\w*|restaurare|reconditionare)|piese sau|spares or repair|"
+    + _FOREIGN_BROKEN
+    + r")\b|(?<!\d )\bpiese$|\breparati[ie]$"
 )
 
 _DESCRIPTION_BROKEN = re.compile(
     r"\b(se vinde ca (fiind )?(defect\w*|nefunctional\w*)|(este|e) (defect\w*|nefunctional\w*)|"
     r"in stare (defecta|nefunctionala)|cu defect\b|(pentru|pt\.?) piese|piese sau (reparat\w*|restaur\w*|"
     r"recondition\w*)|(pentru|pt\.?) (reparat\w*|restaurare|reconditionare)|necesita (servisare|reparati\w*|"
-    r"revizie)|for parts|spares or repair)"
+    r"revizie)|for parts|spares or repair|fur bastler|als defekt|na czesci|за части|para pecas|voor onderdelen|"
+    r"na (dily|diely)|for delar|til reservedele|varaosiksi|za dijelove)"
 )
 _DESCRIPTION_WORKS = re.compile(r"\b(functioneaza perfect|perfect functional\w*|100% functional\w*)\b")
 

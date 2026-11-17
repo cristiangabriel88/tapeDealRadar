@@ -1,20 +1,23 @@
 """Fix-and-resell estimates for broken listings.
 
-Comparables are asking prices of working units of the same model: listings already collected (any availability,
-so sold/removed ones count too) plus the cached OLX search for the model. Asking prices are not sale prices, so
-the resale price is discounted by a haggle margin, and fewer than MIN_COMPS prices give "insufficient data"
-rather than a guess. The result is an estimated contribution (before your time and tax), never "net profit".
+Comparables are asking prices of working units of the same model: listings already collected in Romania (any
+availability, so sold/removed ones count too) plus the cached OLX search for the model. Foreign asking prices
+aren't comparables: the item is resold in Romania. Foreign prices are converted at the ECB's daily rates.
+Asking prices are not sale prices, so the resale price is discounted by a haggle margin, and fewer than MIN_COMPS
+prices give "insufficient data" rather than a guess. The result is an estimated contribution (before your time and
+tax), never "net profit".
 """
 
 from __future__ import annotations
 
 import statistics
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import dataclass, field, fields
 from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from retroradar.fx import load_rates
 from retroradar.models import Listing, ModelPriceSearch
 from retroradar.models.settings import get_value, set_value
 from retroradar.pipeline.repair import DIFFICULTY_ORDER, Hint, ModelId, fault_hints, identify, parse_model
@@ -30,24 +33,35 @@ class Assumptions:
     fee_pct: float = 0.0  # marketplace selling fee, % of the sale price
     haggle_pct: float = 10.0  # asking price → what it actually sells for
     margin_pct: float = 25.0  # target margin used for the max bid, % of the sale price
-    eur_ron: float = 5.0  # for EUR-priced listings and comparables
+    eur_ron: float = 5.0  # EUR rate until the first ECB download
+    # RON per unit, from fx.load_rates; not a user setting.
+    rates: dict[str, float] = field(default_factory=dict, metadata={"stored": False})
 
     @classmethod
     def load(cls, session: Session) -> Assumptions:
         stored = get_value(session, ASSUMPTIONS_KEY) or {}
-        return cls(**{f.name: float(stored[f.name]) for f in fields(cls) if f.name in stored})
+        a = cls(**{f.name: float(stored[f.name]) for f in user_fields() if f.name in stored})
+        a.rates = load_rates(session).get("rates") or {}
+        return a
 
     def save(self, session: Session) -> None:
-        set_value(session, ASSUMPTIONS_KEY, asdict(self))
+        set_value(session, ASSUMPTIONS_KEY, {f.name: getattr(self, f.name) for f in user_fields()})
+
+    def rate_table(self) -> dict[str, float]:
+        """RON per unit of every convertible currency."""
+        return {"EUR": self.eur_ron} | self.rates
+
+    def rate(self, currency: str | None) -> float | None:
+        """RON per unit of the currency, or None when it can't be converted."""
+        return 1.0 if currency in (None, "RON") else self.rate_table().get(currency)
 
     def to_ron(self, price: float | None, currency: str | None) -> float | None:
-        if price is None:
-            return None
-        if currency in (None, "RON"):
-            return price
-        if currency == "EUR":
-            return price * self.eur_ron
-        return None  # other currencies: not converted, not used
+        rate = self.rate(currency)
+        return None if price is None or rate is None else price * rate
+
+
+def user_fields():
+    return [f for f in fields(Assumptions) if f.metadata.get("stored", True)]
 
 
 @dataclass
@@ -130,6 +144,7 @@ def markets(session: Session, keys: set[str], assumptions: Assumptions) -> dict[
     collected = session.scalars(
         select(Listing).where(
             Listing.model_key.in_(keys),
+            Listing.country == "RO",
             Listing.is_relevant.is_(True),
             Listing.is_broken.is_(False),
             Listing.price.is_not(None),

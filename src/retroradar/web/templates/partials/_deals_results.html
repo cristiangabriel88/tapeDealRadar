@@ -6,7 +6,7 @@
   </div>
   {% if listings %}
   <div id="grid" class="grid">
-    {% for l in listings %}{{ listing_card(l, assessments[l.id] if assessments is defined else none) }}{% endfor %}
+    {% for l in listings %}{{ listing_card(l, assessments[l.id] if assessments is defined else none, rates) }}{% endfor %}
   </div>
   {% include "partials/_deals_more_button.html" %}
   {% else %}

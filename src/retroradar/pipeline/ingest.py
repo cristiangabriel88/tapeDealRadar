@@ -15,10 +15,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from retroradar.models import Availability, AvailabilityCheck, ChangeKind, Listing, ListingObservation, Source
+from retroradar.pipeline.pickup import is_pickup_only
 from retroradar.pipeline.relevance import is_relevant
 from retroradar.pipeline.repair import identify, is_broken
 from retroradar.sources.base import AvailabilityResult, RawListing
 from retroradar.timeutil import utcnow
+
+PRICE_DRIFT = 0.015  # smaller moves are currency conversion noise, not price changes
 
 
 def content_hash(raw: RawListing, known_condition: str | None = None) -> str:
@@ -133,7 +136,16 @@ def upsert_listing(
     # change a listing's currency.
     currency_switch = bool(raw.currency and listing.currency and raw.currency != listing.currency)
     authoritative = method != "SEARCH_RESULT"
-    if raw.price is not None and (raw.price != listing.price or raw.currency != listing.currency):
+    # Vinted shows foreign items converted to RON, so their price moves a little with the exchange rate.
+    drift = (
+        not currency_switch
+        and raw.price is not None
+        and bool(listing.price)
+        and abs(raw.price - listing.price) < PRICE_DRIFT * listing.price
+    )
+    if drift:
+        listing.price = raw.price  # silently: not a price change
+    elif raw.price is not None and (raw.price != listing.price or raw.currency != listing.currency):
         if not currency_switch:
             if listing.price is not None:
                 listing.previous_price = listing.price
@@ -151,6 +163,13 @@ def upsert_listing(
         raw.condition and listing.condition and raw.condition != listing.condition
     )
     _fill(listing, raw, only_missing=True, replace_description=raw.description_complete)
+    if authoritative:
+        # The ad page beats a feed card's guess about delivery and where the item is.
+        if raw.shipping_available is not None:
+            listing.shipping_available = raw.shipping_available
+        if raw.country:
+            listing.country = raw.country
+        classify(listing)
     if raw.condition and raw.condition != listing.condition:
         listing.condition = raw.condition
     listing.content_hash = content_hash(raw, listing.condition)
@@ -201,6 +220,7 @@ def classify(listing: Listing) -> None:
     """Derived flags; recomputed on every upsert and by `retroradar reclassify` when the rules change."""
     listing.is_relevant = is_relevant(listing.title, listing.description)
     listing.is_broken = is_broken(listing.title, listing.description)
+    listing.pickup_only = is_pickup_only(listing.shipping_available, listing.title, listing.description)
     model = identify(listing.title)
     listing.model_key = model.key if model else None
 

@@ -78,6 +78,8 @@ class Listing(Base):
     lat: Mapped[float | None] = mapped_column(Float)
     lon: Mapped[float | None] = mapped_column(Float)
     shipping_available: Mapped[bool | None]
+    # Derived (pipeline.pickup): the source or the ad text says pickup only. Hidden when outside Romania.
+    pickup_only: Mapped[bool] = mapped_column(default=False, server_default=false())
     source_category: Mapped[str | None] = mapped_column(String(120))
     image_url: Mapped[str | None] = mapped_column(String(600))
     photos: Mapped[list] = mapped_column(JSON, default=list)

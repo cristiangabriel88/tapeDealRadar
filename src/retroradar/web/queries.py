@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field, fields
 from datetime import timedelta
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, and_, case, func, not_, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from retroradar.models import Availability, Listing, Source
@@ -19,14 +19,27 @@ LIVE_STATES = (Availability.VERIFIED_ACTIVE, Availability.LIKELY_ACTIVE, Availab
 GONE_STATES = (Availability.SOLD, Availability.EXPIRED, Availability.REMOVED)
 PAGE_SIZE = 48
 
-SORTS = {
-    "newest": (Listing.first_seen_at.desc(),),
-    "posted": (Listing.posted_at.desc().nulls_last(),),
-    "price_asc": (Listing.price.asc().nulls_last(),),
-    "price_desc": (Listing.price.desc().nulls_last(),),
-    "drop": ((Listing.previous_price - Listing.price).desc().nulls_last(),),
-    "verified": (Listing.last_verified_at.desc().nulls_last(),),
-}
+# Pickup-only ads from outside Romania are never shown: collecting them in person doesn't pay.
+VISIBLE = not_(and_(Listing.pickup_only.is_(True), Listing.country != "RO"))
+
+
+def price_ron(rates: dict[str, float]):
+    """The asking price in RON, so sorting and price filters work across currencies. Unknown currencies: as is."""
+    whens = [(Listing.currency == cur, Listing.price * rate) for cur, rate in rates.items() if cur != "RON"]
+    return case(*whens, else_=Listing.price) if whens else Listing.price
+
+
+def _sorts(rates: dict[str, float]) -> dict:
+    price = price_ron(rates)
+    return {
+        "newest": (Listing.first_seen_at.desc(),),
+        "posted": (Listing.posted_at.desc().nulls_last(),),
+        "price_asc": (price.asc().nulls_last(),),
+        "price_desc": (price.desc().nulls_last(),),
+        "drop": (((Listing.previous_price - Listing.price) * (price / Listing.price)).desc().nulls_last(),),
+        "verified": (Listing.last_verified_at.desc().nulls_last(),),
+    }
+
 
 # Known brands for the Deals filter, until the M2 catalog replaces the relevance list. Value -> label.
 _BRAND_CAPS = {"jvc": "JVC", "teac": "TEAC", "uher": "UHER"}
@@ -85,8 +98,11 @@ def _price(value: str) -> float | None:
         return None
 
 
-def deals_query(flt: DealFilters) -> Select:
-    stmt = select(Listing).join(Source).options(joinedload(Listing.source))
+def deals_query(flt: DealFilters, rates: dict[str, float] | None = None) -> Select:
+    """Filters with prices in RON (`rates`: RON per unit of each currency, see Assumptions.rates)."""
+    rates = rates or {}
+    price = price_ron(rates)
+    stmt = select(Listing).join(Source).options(joinedload(Listing.source)).where(VISIBLE)
     if flt.relevant:
         stmt = stmt.where(Listing.is_relevant.is_(True))
     if flt.avail == "live":
@@ -104,14 +120,15 @@ def deals_query(flt: DealFilters) -> Select:
     if flt.drops:
         stmt = stmt.where(Listing.previous_price.is_not(None), Listing.price < Listing.previous_price)
     if (lo := _price(flt.min_price)) is not None:
-        stmt = stmt.where(Listing.price >= lo)
+        stmt = stmt.where(price >= lo)
     if (hi := _price(flt.max_price)) is not None:
-        stmt = stmt.where(Listing.price <= hi)
+        stmt = stmt.where(price <= hi)
     if flt.q.strip():
         for word in flt.q.split()[:6]:
             like = f"%{word}%"
             stmt = stmt.where(or_(Listing.title.ilike(like), Listing.description.ilike(like)))
-    return stmt.order_by(*SORTS.get(flt.sort, SORTS["newest"]), Listing.id.desc())
+    sorts = _sorts(rates)
+    return stmt.order_by(*sorts.get(flt.sort, sorts["newest"]), Listing.id.desc())
 
 
 DEAL_SORT_LABELS = {
@@ -148,7 +165,7 @@ def find_broken(
 ) -> tuple[list[Listing], dict[int, Assessment], int]:
     """Broken listings with their fix-and-resell assessment. There are at most a few hundred, so estimates,
     the estimate-based filters and sorting happen in Python."""
-    rows = session.scalars(deals_query(flt).where(Listing.is_broken.is_(True))).unique().all()
+    rows = session.scalars(deals_query(flt, assumptions.rate_table()).where(Listing.is_broken.is_(True))).unique().all()
     # Multi-item ads and car/amp ads can mention a broken deck in passing; the title has to be tape gear.
     rows = [r for r in rows if not is_junk(r.title) and (not flt.relevant or is_relevant(r.title))]
     assessed = assess_all(session, rows, assumptions)
@@ -168,7 +185,7 @@ def find_broken(
 
 
 def find_deals(session: Session, flt: DealFilters) -> tuple[list[Listing], int]:
-    stmt = deals_query(flt)
+    stmt = deals_query(flt, Assumptions.load(session).rate_table())
     total = session.scalar(select(func.count()).select_from(stmt.order_by(None).subquery()))
     rows = session.scalars(stmt.offset(flt.offset).limit(PAGE_SIZE)).unique().all()
     return list(rows), total or 0
@@ -176,7 +193,7 @@ def find_deals(session: Session, flt: DealFilters) -> tuple[list[Listing], int]:
 
 def dashboard_stats(session: Session) -> dict:
     since = (utcnow() - timedelta(hours=24)).replace(tzinfo=None)
-    relevant = Listing.is_relevant.is_(True)
+    relevant = and_(Listing.is_relevant.is_(True), VISIBLE)
     count = lambda *conds: session.scalar(select(func.count(Listing.id)).where(*conds)) or 0  # noqa: E731
     return {
         "new_24h": count(relevant, Listing.first_seen_at >= since),

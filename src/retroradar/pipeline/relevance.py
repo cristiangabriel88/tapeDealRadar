@@ -7,6 +7,7 @@ discarded.
 
 Matching is on whole words: Romanian "caseta de viteze" (gearbox), "caseta de directie" (steering rack) and
 "tapet" (upholstery) must not count as tape gear, and neither do services like "transfer casete video".
+Foreign sources add their own words (Kassettendeck, magnetofon kasetowy, касетъчен дек, kasettidekki, ...).
 """
 
 from __future__ import annotations
@@ -19,8 +20,13 @@ TAPE_GEAR = re.compile(
     r"(radio)?casetofo\w*|"  # casetofon, casetofoane, radiocasetofon
     r"(tape|cassette|kassetten?|casete?)[ -]?deck\w*|deck\w*|tapedeck\w*|"
     r"walkman\w*|discman|minidisc\w*|mini[ -]disc\w*|"
-    r"reportofo\w*|magnetofo\w*|"
-    r"cassette (player|recorder)|kassettenrekorder|platine cassette|registratore a cassette"
+    r"reportofo\w*|(radio)?magnetofo\w*|kazetofo\w*|kazetak\w*|magnetol\w*|prehravac kaziet|"
+    r"cassette ?(player|recorder|speler)|kassettenrekorder|kassettenspieler|platine cassette|"
+    r"registratore a cassette|(leitor|gravador)( de)? (cassetes?|k7)|"
+    r"kassettda?ck\w*|kassett\w*(bandspelare|bandoptager|spiller|spelare)|kasettidekki\w*|kasettisoitin\w*|"
+    r"kassettedaek\w*|kassetteafspiller\w*|kasetnik\w*|kasetar\w*|kasetn[ia] (dek|enota)\w*|"
+    r"(odtwarzacz|deck) kasetow\w*|kazetov\w* (prehravac|deck)|kazettas (magno|deck)\w*|"
+    r"касетофон\w*|касет(ен|ъч)\w*|дек(ове|а|ът)?|уокмен\w*|κασετοφων\w*|магнитол\w*|магнитофон\w*|кассетн\w* дек\w*"
     r")\b"
 )
 
@@ -47,9 +53,14 @@ MODEL_CODE = re.compile(
 )
 
 
+# Letters that don't decompose into a base letter + accent.
+_UNDECOMPOSABLE = str.maketrans({"ł": "l", "ø": "o", "đ": "d", "ß": "ss", "æ": "ae", "œ": "oe"})
+
+
 def fold(text: str) -> str:
-    """Lowercase and strip diacritics (ă→a, ș→s) so 'Casetofon'/'casetofón' match the same way."""
-    text = unicodedata.normalize("NFKD", text.lower())
+    """Lowercase and strip diacritics (ă→a, ș→s, ł→l) so 'Casetofon'/'casetofón' match the same way.
+    Cyrillic stays Cyrillic."""
+    text = unicodedata.normalize("NFKD", text.lower().translate(_UNDECOMPOSABLE))
     return "".join(ch for ch in text if not unicodedata.combining(ch))
 
 

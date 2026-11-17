@@ -7,9 +7,9 @@ contribution margin for resale in Romania, and emails a digest every morning at 
 Designed to run 24/7 on a Raspberry Pi 4. The full product plan, decisions and milestones are in
 [docs/PLAN.md](docs/PLAN.md).
 
-**Status: milestone M1 (collection), running locally.** Collects from OLX.ro, Publi24.ro and LaJumate.ro,
-tracks price changes and verifies availability on each ad's own page. Dashboard, Deals (filters) and Sources
-pages. Next: browser capture for Okazii/Vinted/Facebook, model recognition, then valuations. The Raspberry Pi
+**Status: collection from 18 marketplaces (5 Romanian, 13 elsewhere in the EU), running locally.** Tracks price
+changes and verifies availability on each ad's own page. Dashboard, Deals (filters), Broken (fix-and-resell
+estimates) and Sources pages. Next: browser capture for Okazii/Facebook and the blocked sites. The Raspberry Pi
 deployment and the 08:00 newsletter come after that.
 
 ## Principles
@@ -24,10 +24,21 @@ deployment and the 08:00 newsletter come after that.
 | OLX.ro | automated | Radio-casetofon + Playere & Receivere feeds (newest first), plus ~27 model/keyword searches once a day |
 | Publi24.ro | automated | Audio-Video category feed (robots.txt forbids its keyword search) |
 | LaJumate.ro | automated | Audio Hi-Fi + Home Cinema & Audio feeds (robots.txt forbids its search) |
-| Okazii, Vinted, Facebook Marketplace | capture only | Anti-bot protection or terms forbid automation; browser capture is next |
-| eBay, Kleinanzeigen, Leboncoin, … | capture only / planned | See the Sources page for the reason per site |
+| Vinted.ro | automated | Tape/Walkman/MiniDisc categories + daily searches; includes PL/CZ/HU/GR/HR items buyable from Romania |
+| Anuntul.ro | automated | TV/audio category + 3 daily searches (low volume) |
+| OLX.bg, OLX.pl, OLX.pt | automated | ~22 local-language + brand searches once a day each (same parser as OLX.ro) |
+| Kleinanzeigen.de | automated | Audio & Hifi keyword searches |
+| Marktplaats.nl, 2dehands.be | automated | Cassettedeck + Walkman/MiniDisc categories + daily searches |
+| Bazoš.cz/.sk, Aukro.cz | automated | Hifi / cassette-deck categories + daily searches |
+| Bolha.com, ss.com | automated | Category pages only (their search is disallowed or a form) |
+| DBA.dk, Tori.fi | automated | Daily searches (relevance order; robots.txt forbids sorting) |
+| Okazii, Facebook, Blocket, Njuškalo, Leboncoin, Willhaben, Subito, Allegro, Wallapop, eBay | capture only | Anti-bot protection, robots.txt or terms forbid automation; see the Sources page |
 
-Requests go one at a time, 4–6 s apart, with an honest User-Agent, and only to paths robots.txt allows.
+Each site gets one request at a time, 4–6 s apart, with an honest User-Agent, and only to paths robots.txt allows
+(up to four different sites are swept side by side). A bot challenge stops that source; it is never bypassed.
+
+Outside Romania: listings that say they are pickup only are hidden, prices are converted at the ECB's daily rates
+(shown as "≈ … RON"), and foreign asking prices are never used as comparables for a Romanian resale.
 
 ## Run it locally (Windows, macOS or Linux)
 Requires [uv](https://docs.astral.sh/uv/). uv installs the pinned Python (3.12) automatically.

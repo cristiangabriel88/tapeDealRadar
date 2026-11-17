@@ -127,7 +127,18 @@ def test_sources_registry_lists_capture_only_with_reasons(session_factory):
     with session_scope(session_factory) as s:
         sources = sync_sources(s)
         assert sources["olx"].mode == "AUTO" and sources["olx"].enabled
-        for key in ("okazii", "vinted", "facebook"):
+        for key in ("okazii", "facebook", "blocket", "njuskalo"):
             assert sources[key].mode == "CAPTURE_ONLY"
             assert not sources[key].enabled
             assert sources[key].status_note
+
+
+def test_a_source_that_becomes_automated_is_switched_on(session_factory):
+    with session_scope(session_factory) as s:
+        vinted = sync_sources(s)["vinted"]
+        vinted.mode, vinted.enabled = "CAPTURE_ONLY", False  # as stored before its adapter existed
+        s.flush()
+        assert sync_sources(s)["vinted"].enabled
+        vinted.enabled = False  # the user's own choice afterwards sticks
+        s.flush()
+        assert not sync_sources(s)["vinted"].enabled

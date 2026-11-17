@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import fields
-
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
@@ -11,7 +9,7 @@ from sqlalchemy.orm import Session
 from retroradar.jobs.requests import enqueue
 from retroradar.models import Listing, ModelPriceSearch
 from retroradar.pipeline.repair import identify
-from retroradar.pipeline.valuation import Assumptions, effective_model
+from retroradar.pipeline.valuation import Assumptions, effective_model, user_fields
 from retroradar.web.auth import require_user, verify_csrf
 from retroradar.web.deps import get_db, is_htmx, render
 from retroradar.web.queries import BRAND_OPTIONS, PAGE_SIZE, BrokenFilters, find_broken
@@ -25,7 +23,7 @@ ASSUMPTION_FIELDS = [
     ("fee_pct", "Selling fee", "%"),
     ("haggle_pct", "Haggle discount off asking", "%"),
     ("margin_pct", "Target margin (for max bid)", "%"),
-    ("eur_ron", "EUR → RON rate", ""),
+    ("eur_ron", "EUR → RON rate (until ECB rates arrive)", ""),
 ]
 
 
@@ -54,6 +52,7 @@ def broken(request: Request, session: Session = Depends(get_db)):
         "brands": BRAND_OPTIONS,
         "assumptions": assumptions,
         "assumption_fields": ASSUMPTION_FIELDS,
+        "rates": assumptions.rate_table(),
     }
     if is_htmx(request):
         template = "partials/_deals_more.html" if flt.offset else "partials/_deals_results.html"
@@ -65,7 +64,7 @@ def broken(request: Request, session: Session = Depends(get_db)):
 async def save_assumptions(request: Request, session: Session = Depends(get_db)):
     form = await request.form()
     assumptions = Assumptions.load(session)
-    for f in fields(Assumptions):
+    for f in user_fields():
         high = 100 if f.name.endswith("_pct") else 1_000_000
         if (value := _number(form.get(f.name, ""), high=high)) is not None:
             setattr(assumptions, f.name, value)

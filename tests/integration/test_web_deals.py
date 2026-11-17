@@ -138,7 +138,7 @@ def test_listing_detail_photo_carousel(logged_in):
         s.get(Listing, ids["ro"]).photos = photos
         s.get(Listing, ids["gone"]).photos = photos[:1]
     html = logged_in.get(f"/listing/{ids['ro']}").text
-    assert 'data-gallery-main' in html and "1 / 3" in html
+    assert "data-gallery-main" in html and "1 / 3" in html
     assert re.findall(r'<a href="([^"]+)" class="gallery-thumb', html) == photos
     single = logged_in.get(f"/listing/{ids['gone']}").text
     assert "data-gallery-main" in single and "gallery-thumb" not in single and "gallery-arrow" not in single

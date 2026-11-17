@@ -72,9 +72,10 @@ SOURCE_DEFS: list[SourceDef] = [
         "Vinted.ro",
         "RO",
         "RO",
-        C,
+        A,
         "https://www.vinted.ro",
-        "Protected by DataDome anti-bot. Capture listings with the bookmarklet.",
+        "Tape/Walkman/MiniDisc categories + daily searches. Includes items from PL, CZ, HU, GR, HR you can buy "
+        "from Romania (Vinted ships everything). DataDome-protected: a challenge stops the source, never bypassed.",
     ),
     SourceDef(
         "facebook",
@@ -99,9 +100,36 @@ SOURCE_DEFS: list[SourceDef] = [
         "Anuntul.ro",
         "RO",
         "RO",
-        P,
+        A,
         "https://www.anuntul.ro",
-        "Allowed by robots.txt but low audio volume; planned.",
+        "TV/audio category + daily casetofon/magnetofon/walkman searches. Low volume.",
+    ),
+    SourceDef(
+        "olx_bg",
+        "OLX.bg",
+        "BG",
+        "EU",
+        A,
+        "https://www.olx.bg",
+        "Daily searches (Bulgarian + brands). Same platform as OLX.ro; robots.txt allows /ads/q-…/ pages.",
+    ),
+    SourceDef(
+        "olx_pl",
+        "OLX.pl",
+        "PL",
+        "EU",
+        A,
+        "https://www.olx.pl",
+        "Daily searches (Polish + brands). Same platform as OLX.ro; robots.txt allows /oferty/q-…/ pages.",
+    ),
+    SourceDef(
+        "olx_pt",
+        "OLX.pt",
+        "PT",
+        "EU",
+        A,
+        "https://www.olx.pt",
+        "Daily searches (Portuguese + brands). Same platform as OLX.ro; robots.txt allows /ads/q-…/ pages.",
     ),
     SourceDef(
         "ebay",
@@ -117,18 +145,111 @@ SOURCE_DEFS: list[SourceDef] = [
         "Kleinanzeigen.de",
         "DE",
         "EU",
-        C,
+        A,
         "https://www.kleinanzeigen.de",
-        "Akamai bot protection. Capture, or saved-search emails (planned).",
+        "Audio & Hifi keyword searches (≤5 pages). robots.txt disallows /search, sorting and filter paths. "
+        'Cards without "Versand möglich" count as pickup only until the ad page is checked.',
     ),
     SourceDef(
         "marktplaats",
         "Marktplaats.nl",
         "NL",
         "EU",
-        P,
+        A,
         "https://www.marktplaats.nl",
-        "Search pages allowed by robots.txt; experimental adapter planned.",
+        "Cassettedecks + Walkman/MiniDisc categories (newest first) + daily searches (relevance order: robots.txt "
+        "only allows sorting through a disallowed API).",
+    ),
+    SourceDef(
+        "2dehands",
+        "2dehands.be",
+        "BE",
+        "EU",
+        A,
+        "https://www.2dehands.be",
+        "Same platform as Marktplaats: Cassettedecks + Walkman/MiniDisc categories + daily searches.",
+    ),
+    SourceDef(
+        "bazos_cz",
+        "Bazoš.cz",
+        "CZ",
+        "EU",
+        A,
+        "https://elektro.bazos.cz",
+        "Hifi category (newest first) + daily keyword pages. robots.txt disallows its search, sorting and filters.",
+    ),
+    SourceDef(
+        "bazos_sk",
+        "Bazoš.sk",
+        "SK",
+        "EU",
+        A,
+        "https://elektro.bazos.sk",
+        "Same as Bazoš.cz. Some ads appear on both sites under different ids.",
+    ),
+    SourceDef(
+        "sscom",
+        "ss.com (Latvia)",
+        "LV",
+        "EU",
+        A,
+        "https://www.ss.com",
+        "Tape recorders + CD/MD players for-sale categories (newest first). Its keyword search is a form only.",
+    ),
+    SourceDef(
+        "aukro",
+        "Aukro.cz",
+        "CZ",
+        "EU",
+        A,
+        "https://aukro.cz",
+        "Cassette-deck category + daily searches, newest first. Auctions show the current bid. "
+        "Sellers from CZ/SK/HU/HR.",
+    ),
+    SourceDef(
+        "bolha",
+        "Bolha.com (Slovenia)",
+        "SI",
+        "EU",
+        A,
+        "https://www.bolha.com",
+        "Cassette-deck + portable-player categories only: robots.txt disallows its search. ShieldSquare-protected.",
+    ),
+    SourceDef(
+        "dba",
+        "DBA.dk",
+        "DK",
+        "EU",
+        A,
+        "https://www.dba.dk",
+        "Daily searches in relevance order (robots.txt disallows the sort parameter).",
+    ),
+    SourceDef(
+        "tori",
+        "Tori.fi",
+        "FI",
+        "EU",
+        A,
+        "https://www.tori.fi",
+        "Daily searches in relevance order (robots.txt disallows the sort parameter).",
+    ),
+    SourceDef(
+        "blocket",
+        "Blocket.se",
+        "SE",
+        "EU",
+        C,
+        "https://www.blocket.se",
+        "robots.txt: crawling is prohibited without written permission. Capture only.",
+    ),
+    SourceDef(
+        "njuskalo",
+        "Njuškalo.hr",
+        "HR",
+        "EU",
+        C,
+        "https://www.njuskalo.hr",
+        "ShieldSquare blocks automated clients (even robots.txt). Capture only.",
     ),
     SourceDef(
         "leboncoin",
@@ -197,11 +318,25 @@ SOURCE_DEFS: list[SourceDef] = [
 
 
 def adapter_classes() -> dict[str, type[SourceAdapter]]:
+    from retroradar.sources.anuntul import AnuntulAdapter
+    from retroradar.sources.aukro import AukroAdapter
+    from retroradar.sources.bazos import BazosCzAdapter, BazosSkAdapter
+    from retroradar.sources.bolha import BolhaAdapter
+    from retroradar.sources.kleinanzeigen import KleinanzeigenAdapter
     from retroradar.sources.lajumate import LaJumateAdapter
-    from retroradar.sources.olx import OlxAdapter
+    from retroradar.sources.marktplaats import MarktplaatsAdapter, TweedehandsAdapter
+    from retroradar.sources.nordic import DbaAdapter, ToriAdapter
+    from retroradar.sources.olx import OlxAdapter, OlxBgAdapter, OlxPlAdapter, OlxPtAdapter
     from retroradar.sources.publi24 import Publi24Adapter
+    from retroradar.sources.sscom import SsComAdapter
+    from retroradar.sources.vinted import VintedAdapter
 
-    return {cls.key: cls for cls in (OlxAdapter, Publi24Adapter, LaJumateAdapter)}
+    adapters = (
+        OlxAdapter, Publi24Adapter, LaJumateAdapter, VintedAdapter, AnuntulAdapter,
+        OlxBgAdapter, OlxPlAdapter, OlxPtAdapter, KleinanzeigenAdapter, MarktplaatsAdapter, TweedehandsAdapter,
+        BazosCzAdapter, BazosSkAdapter, AukroAdapter, BolhaAdapter, SsComAdapter, DbaAdapter, ToriAdapter,
+    )  # fmt: skip
+    return {cls.key: cls for cls in adapters}
 
 
 def make_adapter(key: str, client: PoliteClient) -> SourceAdapter:
@@ -209,7 +344,8 @@ def make_adapter(key: str, client: PoliteClient) -> SourceAdapter:
 
 
 def sync_sources(session: Session) -> dict[str, Source]:
-    """Create or update source rows from SOURCE_DEFS. User choices (enabled) are preserved."""
+    """Create or update source rows from SOURCE_DEFS. User choices (enabled) are preserved, except that a source
+    which just became automated (an adapter was built) is switched on once."""
     existing = {s.key: s for s in session.scalars(select(Source))}
     for order, d in enumerate(SOURCE_DEFS):
         src = existing.get(d.key)
@@ -217,6 +353,8 @@ def sync_sources(session: Session) -> dict[str, Source]:
             src = Source(key=d.key, enabled=d.mode == SourceMode.AUTO)
             session.add(src)
             existing[d.key] = src
+        elif src.mode != d.mode and d.mode == SourceMode.AUTO:
+            src.enabled = True
         src.name, src.country, src.region, src.mode = d.name, d.country, d.region, d.mode
         src.homepage, src.status_note, src.sort_order = d.homepage, d.note, order
     session.flush()
