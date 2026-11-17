@@ -1,0 +1,89 @@
+"""FastAPI application factory (`uvicorn --factory retroradar.web.app:create_app`)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import text
+from starlette.middleware.sessions import SessionMiddleware
+
+from retroradar import __version__
+from retroradar.config import Settings, get_settings
+from retroradar.db import make_engine, make_session_factory
+from retroradar.timeutil import format_local, humanize_age
+from retroradar.web.auth import LoginRequired, csrf_token
+from retroradar.web.routes import auth, pages
+
+WEB_DIR = Path(__file__).parent
+
+# Strict CSP: no inline scripts or styles. External listing images are allowed (https:) for thumbnails.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; "
+        "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    # Clicking out to a marketplace must not reveal RetroRadar's address.
+    "Referrer-Policy": "no-referrer",
+}
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    if len(settings.secret_key.get_secret_value()) < 32:
+        raise RuntimeError("RETRORADAR_SECRET_KEY must be set (32+ characters). See .env.example.")
+
+    app = FastAPI(title="RetroRadar", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.settings = settings
+    app.state.engine = make_engine(settings)
+    app.state.session_factory = make_session_factory(app.state.engine)
+
+    templates = Jinja2Templates(directory=WEB_DIR / "templates")
+    templates.env.globals.update(
+        app_version=__version__,
+        demo_mode=settings.demo,
+        csrf_token=csrf_token,
+        config_problems=settings.problems(),
+        has_pending=pages.has_pending,
+    )
+    templates.env.filters.update(age=humanize_age, local=format_local)
+    app.state.templates = templates
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        for header, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(header, value)
+        return response
+
+    # Added after the header middleware so it wraps it: sessions are available everywhere.
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=settings.secret_key.get_secret_value(),
+        session_cookie="retroradar_session",
+        max_age=30 * 24 * 3600,
+        same_site="lax",
+        https_only=False,
+    )
+
+    @app.exception_handler(LoginRequired)
+    async def _login_redirect(request: Request, _exc: LoginRequired):
+        if request.headers.get("hx-request") == "true":
+            return JSONResponse({}, status_code=401, headers={"HX-Redirect": "/login"})
+        return RedirectResponse("/login", status_code=303)
+
+    @app.get("/healthz", include_in_schema=False)
+    def healthz():
+        with app.state.engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return {"status": "ok", "version": __version__, "demo": settings.demo}
+
+    app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
+    app.include_router(auth.router)
+    app.include_router(pages.router)
+    return app

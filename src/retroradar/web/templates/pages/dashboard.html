@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import kpi, empty_state, worker_pill, health_badge %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="muted">Collector health first, then opportunities.</p>
+  </div>
+  <div class="head-status">{{ worker_pill(worker) }}</div>
+</header>
+
+<section class="health-strip" aria-label="Collector health">
+  {{ kpi('Automated sources', auto_sources | length) }}
+  {{ kpi('Capture-only sources', (sources | length) - (auto_sources | length)) }}
+  {{ kpi('Last morning sweep', 'not scheduled', 'arrives in M5') }}
+  {{ kpi('Last digest', 'not scheduled', 'arrives in M5') }}
+</section>
+
+{% for s in auto_sources if s.health in ('BLOCKED', 'DEGRADED', 'SUSPENDED') %}
+<div class="notice notice-warn" role="status">{{ s.name }}: {{ s.health }} — {{ s.status_note or 'see Sources' }}</div>
+{% endfor %}
+
+<section class="panel">
+  <h2>Top opportunities</h2>
+  {{ empty_state('No listings yet',
+       'Collection starts with the OLX adapter and browser capture in milestone M1. '
+       ~ 'Nothing here is invented: this stays empty until real listings are collected.') }}
+</section>
+{% endblock %}

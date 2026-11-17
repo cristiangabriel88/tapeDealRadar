@@ -1,0 +1,31 @@
+{% macro health_badge(health) -%}
+{%- set tone = {'HEALTHY': 'ok', 'DEGRADED': 'warn', 'BLOCKED': 'bad', 'SUSPENDED': 'warn', 'DISABLED': 'mute'}.get(health, 'mute') -%}
+<span class="pill pill-{{ tone }}"><span class="dot" aria-hidden="true"></span>{{ health | replace('_', ' ') }}</span>
+{%- endmacro %}
+
+{% macro kpi(label, value, hint=None) -%}
+<div class="kpi">
+  <span class="kpi-label">{{ label }}</span>
+  <span class="kpi-value mono">{{ value }}</span>
+  {% if hint %}<span class="kpi-hint">{{ hint }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro empty_state(title, body) -%}
+<div class="empty">
+  <svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true" class="empty-icon">
+    <rect x="1" y="1" width="46" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+    <circle cx="15" cy="15" r="5" fill="none" stroke="currentColor" stroke-width="2"/>
+    <circle cx="33" cy="15" r="5" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M10 31 l4 -6 h20 l4 6" fill="none" stroke="currentColor" stroke-width="2"/>
+  </svg>
+  <strong>{{ title }}</strong>
+  <p>{{ body }}</p>
+</div>
+{%- endmacro %}
+
+{% macro worker_pill(worker) -%}
+<span class="pill pill-{{ 'ok' if worker.ok else 'bad' }}" title="Last heartbeat: {{ worker.at | local if worker.at else 'never' }}">
+  <span class="dot" aria-hidden="true"></span>{{ worker.label }}{% if worker.at %} · {{ worker.at | age }}{% endif %}
+</span>
+{%- endmacro %}

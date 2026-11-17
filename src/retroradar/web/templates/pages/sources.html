@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import empty_state, worker_pill, health_badge %}
+{% block title %}Sources{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Sources</h1>
+    <p class="muted">Every marketplace, its access mode and its real health. Failures are never hidden.</p>
+  </div>
+  <div class="head-status">{{ worker_pill(worker) }}</div>
+</header>
+
+<section class="panel">
+  <h2>Marketplaces</h2>
+  {% if sources %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Source</th><th>Region</th><th>Mode</th><th>Health</th><th>Last success</th><th>Note</th></tr></thead>
+      <tbody>
+      {% for s in sources %}
+        <tr>
+          <td>{{ s.name }}</td>
+          <td class="mono">{{ s.country }}</td>
+          <td>{{ s.mode | replace('_', ' ') }}</td>
+          <td>{{ health_badge(s.health) }}</td>
+          <td class="mono">{{ s.last_success_at | age }}</td>
+          <td class="muted">{{ s.status_note or '' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {{ empty_state('No sources registered yet', 'OLX and the capture-only marketplaces are registered in milestone M1.') }}
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Worker queue</h2>
+    <button class="btn btn-sm" hx-post="/jobs/ping" hx-target="#jobs" hx-swap="outerHTML">Ping worker</button>
+  </div>
+  {% include "partials/_jobs_table.html" %}
+</section>
+{% endblock %}

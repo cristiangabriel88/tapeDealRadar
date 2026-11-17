@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
+  <title>{% block title %}RetroRadar{% endblock %} · RetroRadar</title>
+  <link rel="icon" href="{{ url_for('static', path='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v={{ app_version }}">
+  <script src="{{ url_for('static', path='js/theme.js') }}?v={{ app_version }}"></script>
+  <script src="{{ url_for('static', path='js/htmx.min.js') }}" defer></script>
+</head>
+{% set nav = nav | default('') %}
+<body hx-headers='{"X-CSRF-Token": "{{ csrf_token(request) }}"}'>
+  {% if demo_mode %}
+  <div class="demo-banner" role="status">DEMO DATABASE — sample data, not real listings</div>
+  {% endif %}
+  {% block shell %}
+  <div class="shell">
+    <nav class="rail" aria-label="Main">
+      <a class="brand" href="/">
+        <img src="{{ url_for('static', path='img/favicon.svg') }}" alt="" width="28" height="28">
+        <span>RetroRadar</span>
+      </a>
+      {% set items = [
+        ('dashboard', '/', 'Dashboard', true),
+        ('deals', '/deals', 'Deals', false),
+        ('watchlist', '/watchlist', 'Watchlist', false),
+        ('catalog', '/catalog', 'Catalog', false),
+        ('sources', '/sources', 'Sources', true),
+        ('settings', '/settings', 'Settings', false),
+      ] %}
+      <ul class="rail-items">
+        {% for key, href, label, ready in items %}
+        <li>
+          {% if ready %}
+          <a href="{{ href }}" class="rail-link{% if nav == key %} is-active{% endif %}"
+             {% if nav == key %}aria-current="page"{% endif %}>{{ label }}</a>
+          {% else %}
+          <span class="rail-link is-disabled" title="Arrives in a later milestone">{{ label }}<small>soon</small></span>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="rail-foot">
+        <button type="button" class="btn btn-ghost btn-sm" data-theme-toggle>Toggle theme</button>
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+          <button type="submit" class="btn btn-ghost btn-sm">Log out</button>
+        </form>
+        <span class="muted mono">v{{ app_version }}</span>
+      </div>
+    </nav>
+
+    <main class="main" id="main">
+      {% if config_problems %}
+      <div class="notice notice-bad" role="alert">
+        <strong>Configuration problem.</strong>
+        <ul>{% for p in config_problems %}<li>{{ p }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+
+    <nav class="bottombar" aria-label="Main (mobile)">
+      <a href="/" class="{% if nav == 'dashboard' %}is-active{% endif %}">Dashboard</a>
+      <span class="is-disabled">Deals</span>
+      <span class="is-disabled">Pipeline</span>
+      <a href="/sources" class="{% if nav == 'sources' %}is-active{% endif %}">Sources</a>
+    </nav>
+  </div>
+  {% endblock %}
+</body>
+</html>

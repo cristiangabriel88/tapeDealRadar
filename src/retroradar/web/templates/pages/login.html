@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block shell %}
+<main class="login">
+  <form method="post" action="/login" class="login-card">
+    <div class="login-brand">
+      <img src="{{ url_for('static', path='img/favicon.svg') }}" alt="" width="40" height="40">
+      <h1>RetroRadar</h1>
+    </div>
+    {% if config_problems %}
+    <div class="notice notice-bad" role="alert">
+      <ul>{% for p in config_problems %}<li>{{ p }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+    {% if error %}<p class="field-error" role="alert">{{ error }}</p>{% endif %}
+    <button type="submit" class="btn btn-primary">Log in</button>
+  </form>
+</main>
+{% endblock %}

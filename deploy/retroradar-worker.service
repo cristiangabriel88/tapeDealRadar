@@ -1,0 +1,26 @@
+[Unit]
+Description=RetroRadar background worker (collection, digest, backups)
+# The 08:00 digest must not fire on an unsynchronised clock after a reboot.
+After=network-online.target time-sync.target
+Wants=network-online.target time-sync.target
+
+[Service]
+Type=simple
+User=retroradar
+Group=retroradar
+WorkingDirectory=/opt/retroradar
+EnvironmentFile=/etc/retroradar/retroradar.env
+ExecStart=/opt/retroradar/.venv/bin/retroradar worker
+Restart=always
+RestartSec=10
+# Give an in-flight job a moment to finish its transaction on shutdown.
+TimeoutStopSec=30
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/retroradar
+
+[Install]
+WantedBy=multi-user.target

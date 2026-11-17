@@ -1,0 +1,24 @@
+[Unit]
+Description=RetroRadar web interface
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=retroradar
+Group=retroradar
+WorkingDirectory=/opt/retroradar
+EnvironmentFile=/etc/retroradar/retroradar.env
+ExecStart=/opt/retroradar/.venv/bin/retroradar web
+Restart=always
+RestartSec=5
+
+# Hardening: the app may only write its data directory.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/retroradar
+
+[Install]
+WantedBy=multi-user.target
