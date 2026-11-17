@@ -49,6 +49,11 @@
 </div>
 {%- endmacro %}
 
+{% macro quirk_line(l) -%}
+{%- set q = quirk(l.title) if l.is_relevant else none -%}
+{%- if q %}<p class="quirk" title="Workshop note for this model or brand, not checked against the ad">{{ q }}</p>{% endif -%}
+{%- endmacro %}
+
 {% macro difficulty_pill(a) -%}
 {%- if a.hints -%}
 {%- set h = a.hints[0] -%}
@@ -94,6 +99,7 @@
       <span>{{ l.city or 'Location not stated' }}{% if l.region and l.region != l.city %}, {{ l.region }}{% endif %}</span>
     </div>
     <h3 class="card-title"><a href="/listing/{{ l.id }}">{{ l.title }}</a></h3>
+    {{ quirk_line(l) }}
     {{ price_block(l, rates) }}
     {{ state_pill(l) }}
     {% if a %}{{ repair_block(l, a) }}{% endif %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/_macros.html" import state_pill, price_block, difficulty_pill %}
+{% from "partials/_macros.html" import state_pill, price_block, difficulty_pill, quirk_line %}
 {% block title %}{{ l.title }}{% endblock %}
 {% block head %}<script src="{{ asset('js/gallery.js') }}" defer></script>{% endblock %}
 {% block content %}
@@ -10,6 +10,7 @@
     <div class="card-meta"><span class="source-tag">{{ l.source.name }}</span>
       <span>{{ l.city or 'Location not stated' }}{% if l.region and l.region != l.city %}, {{ l.region }}{% endif %}</span></div>
     <h1>{{ l.title }}</h1>
+    {{ quirk_line(l) }}
     {{ price_block(l, rates) }}
     <div class="detail-state">{{ state_pill(l) }}
       {% if l.availability_evidence %}<span class="muted evidence">Evidence: {{ l.availability_evidence }}</span>{% endif %}</div>

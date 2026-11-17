@@ -17,6 +17,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from retroradar import __version__
 from retroradar.config import Settings, get_settings
 from retroradar.db import make_engine, make_session_factory, session_scope
+from retroradar.pipeline.quirks import quirk
 from retroradar.sources.registry import sync_sources
 from retroradar.timeutil import format_local, humanize_age
 from retroradar.web.auth import LoginRequired, csrf_token
@@ -74,6 +75,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         csrf_token=csrf_token,
         config_problems=settings.problems(),
         has_pending=pages.has_pending,
+        quirk=quirk,
         state_meta=state_meta,
     )
     templates.env.filters.update(age=humanize_age, local=format_local, money=money, signed=signed)

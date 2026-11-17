@@ -99,6 +99,14 @@ def test_default_view_hides_gone_and_non_tape_listings(logged_in):
     assert "CT-F1250" in logged_in.get("/deals?avail=gone").text
 
 
+def test_cards_show_a_quirk_for_tape_gear_only(logged_in):
+    ids = _seed(logged_in)
+    html = logged_in.get("/deals?relevant=&avail=all").text
+    assert html.count('class="quirk"') == 3  # Akai, Walkman, Pioneer; not the JBL speaker
+    assert "Glass-ferrite GX heads" in html
+    assert "Disc Drive" in logged_in.get(f"/listing/{ids['eu']}").text
+
+
 def test_brand_filter_matches_any_ticked_brand(logged_in):
     _seed(logged_in)
     both = logged_in.get("/deals?avail=all&brand=akai&brand=sony").text

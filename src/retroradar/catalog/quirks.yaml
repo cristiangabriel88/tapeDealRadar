@@ -1,0 +1,164 @@
+# One line per card: what someone buying a broken unit to fix and resell should know about it.
+#
+# `match` is a regular expression searched in the folded title (lowercase, no diacritics: "Casetofón" -> "casetofon").
+# The first matching entry wins, so the order is: exact models, then families, then kinds of gear, then brands,
+# then a catch-all. Write model codes loosely: sellers type "GX-F91", "GX F91" and "gxf91".
+#
+# These notes are workshop knowledge, not checked against a source for each model. When unsure, leave a model to its
+# family or brand line rather than guess.
+
+# -- Nakamichi -------------------------------------------------------------------------------------------------
+- match: '\bdragon\b'
+  note: "Nakamichi Dragon: auto-azimuth (NAAC) auto-reverse. Its control and NAAC boards are the costly faults; belts are routine. Top resale even needing work."
+- match: '\bnakamichi\b.*\bcr[ -]?7|\bcr[ -]?7\b.*\bnakamichi'
+  note: "CR-7: 3-head with adjustable playback azimuth. Worth buying broken if the heads aren't worn; replacement heads are scarce."
+- match: '\bnakamichi\b.*\b(zx[ -]?[79]|1000 ?zxl|582|682|700)\b'
+  note: "Top-tier 3-head Nakamichi. Worn heads are the only deal-breaker, so ask for a close photo of the head face."
+- match: '\bnakamichi\b.*\brx[ -]?\d{3}|\brx[ -]?\d{3}\b.*\bnakamichi'
+  note: "RX series flips the cassette itself (UDAR). The flip mechanism is the weak point and its parts are hard to find."
+- match: '\bnakamichi\b.*\bcr[ -]?[45]|\bcr[ -]?[45]\b.*\bnakamichi'
+  note: "CR-4/CR-5: 3-head Nakamichi. Belts and pinch rollers are routine fixes; worn heads are the expensive one."
+- match: '\bnakamichi\b.*\b(bx|lx|cr[ -]?[123])\b|\b(bx|lx)[ -]?\d+\b.*\bnakamichi'
+  note: "Entry-level Nakamichi: mostly belts and a swollen pinch roller. Cheap to fix and the name sells, though far below the 3-head models."
+
+# -- Sony -------------------------------------------------------------------------------------------------------
+- match: '\btps[ -]?l2\b'
+  note: "The first Walkman (1979). Collectors pay for it even dead: keep it original, don't polish the case or swap the headphone jack."
+- match: '\bwm[ -]?d ?6'
+  note: "Walkman Professional: worth buying broken. Usual faults are melted belts and speed drift; the case and VU light should be complete."
+- match: '\bwm[ -]?dd'
+  note: "WM-DD 'Disc Drive': direct-driven capstan, prized by collectors. Sells well even in need of a service; check speed is steady."
+- match: '\bwm[ -]?(2|3|r2|f1|f2|f5|f10|f15|f20|f100|101|102|7|10|20|50|100|150)\b'
+  note: "Classic 80s Walkman: belts and the pinch roller are the usual fixes. Metal-bodied early models sell far better than plastic ones."
+- match: '\bwm[ -]?(ex|fx|fs|gx|ge|af|a)[ -]?\d'
+  note: "Late budget Walkman: belts are cheap, but so is the finished unit. Only worth it bought for very little or for parts."
+- match: '\btc[ -]?d ?5'
+  note: "TC-D5: portable pro deck, sought after even broken. Belts and the motor speed are the usual work."
+- match: '\btc[ -]?k[a-z]?[ -]?\d{2,3}[ -]?es\b|\btc[ -]?ka\d[ -]?es\b'
+  note: "Sony ES deck: laser amorphous heads wear slowly, so faults are usually belts and the loading mechanism. Strong resale."
+- match: '\btc[ -]?k[ -]?(\d{2}|[1-6]\d{2})\b'
+  note: "Silver/black-era Sony TC-K: sturdy and simple. Mostly belts and the idler; buyers pay for a clean front panel."
+
+# -- Akai -------------------------------------------------------------------------------------------------------
+- match: '\bgx[ -]?77\b'
+  note: "GX-77: compact reel deck with automatic threading and reverse. That mechanism is the weak point; the GX heads rarely wear."
+- match: '\bgx[ -]?747\b'
+  note: "GX-747: Akai's flagship reel deck, high value. GX heads rarely wear; check the transport works before paying top money."
+- match: '\bgx[ -]?([23]\d{2}|6\d{2}|4\d{3})[ -]?d?b?\b'
+  note: "Akai reel-to-reel: GX heads wear slowly. Brake pads, pinch roller and dirty switches are the usual fixes. Reels sell well in RO."
+- match: '\bgx[ -]?(f9[15]|r99|r88|r66|f71|9)\b'
+  note: "Top Akai cassette deck. Glass-ferrite GX heads almost never wear, so 'needs work' usually means belts or the cam motor."
+- match: '\bgxc[ -]?\d'
+  note: "70s Akai GXC: GX heads rarely wear; belts and idler tyres harden with age. Wooden-sided ones sell on looks."
+
+# -- Pioneer ----------------------------------------------------------------------------------------------------
+- match: '\bct[ -]?f ?1250\b'
+  note: "CT-F1250: late-70s 3-head, 2-motor flagship with bias calibration. Collectible, worth buying broken."
+- match: '\bct[ -]?a ?[79]'
+  note: "CT-A7/A9: late Pioneer flagships, high value. Worth buying broken if the heads look good."
+- match: '\bct[ -]?s ?\d{3}'
+  note: "Late Pioneer CT-S: belts and the idler are the usual faults. The 3-head ones (Reference Master) resell best."
+- match: '\bct[ -]?f ?\d{3,4}'
+  note: "Silver-era Pioneer CT-F: sturdy and popular. Usual fault is belts and a hardened idler tyre."
+
+# -- Technics ---------------------------------------------------------------------------------------------------
+- match: '\brs[ -]?b ?965\b'
+  note: "RS-B965: 3-head flagship with Dolby and dbx. High value; worth buying broken."
+- match: '\brs[ -]?15\d\d\b'
+  note: "RS-1500/1506: isolated-loop reel deck, very collectible. Check head wear (expensive) before paying up."
+- match: '\brs[ -]?bx ?\d{3}'
+  note: "Late Technics RS-BX: belts and the cam mechanism are the usual faults. Mid-range resale."
+- match: '\brs[ -]?m ?\d{2,3}'
+  note: "Technics RS-M (metal-tape era): mostly belts and idler. The higher model numbers are the better decks."
+
+# -- Aiwa, Denon, Yamaha, Kenwood, JVC, Harman Kardon --------------------------------------------------------------
+- match: '\bxk[ -]?(s ?\d{4}|009)\b'
+  note: "Aiwa XK-S/XK-009: Aiwa's top 3-head decks. Worth buying broken if the heads aren't worn."
+- match: '\bad[ -]?f ?\d{3}'
+  note: "Aiwa AD-F: belts and idler tyres are routine. The 3-head ones (AD-F770 and up) are the ones worth more."
+- match: '\bdr[ -]?m ?\d{2,3}'
+  note: "Denon DR-M: robust decks; belts and the cam gear are the usual faults. 3-head models (DR-M700 and up) resell best."
+- match: '\bk[ -]?(1020|1000|2000)\b|\bkx[ -]?(1000|1200)\b'
+  note: "Top Yamaha 3-head deck, well built. Worth buying broken if the heads aren't worn."
+- match: '\bkx[ -]?4520\b|\bkx[ -]?9010\b|\bkx[ -]?1100\b'
+  note: "Top Kenwood: 3-head, dual capstan. Worth buying broken; belts and the idler are the usual faults."
+- match: '\btd[ -]?v ?\d{3,4}'
+  note: "JVC TD-V: the higher models are 3-head and good value. Belts and idler are routine fixes."
+- match: '\btd[ -]?r ?\d{3}'
+  note: "JVC TD-R quick-reverse: the reverse mechanism adds failure points. Moderate resale."
+- match: '\bharman\W?kardon\b.*\bcd ?\d{3}'
+  note: "Harman Kardon CD-series: some are 3-head dual-capstan decks that resell well. Belts are the usual fault."
+
+# -- Reel-to-reel and studio brands -------------------------------------------------------------------------------
+- match: '\bb[ -]?77\b'
+  note: "Revox B77: semi-pro reel deck with steady RO demand. Heads and the capstan motor are the costly checks; logic and relays the usual fixes."
+- match: '\bb[ -]?215\b'
+  note: "Revox B215: studio cassette deck, high value. The capstan motor and its control are the weak points."
+- match: '\bb[ -]?710\b'
+  note: "Revox B710: Revox's first cassette deck, 4-motor. Collectible; worth buying broken."
+- match: '\btd[ -]?20 ?a?\b|\btandberg\b.*\b(td|tcd)\b'
+  note: "Tandberg: Norwegian, well liked. Worn heads and transport logic are the main checks; parts come from specialists only."
+- match: '\buher\b'
+  note: "Uher portable reel decks: popular with collectors and field recordists. Rubber idlers and belts are the usual fixes."
+- match: '\b(rostov|tesla|unitra|elektronika|maiak|mayak|jupiter|tehnoton|rft)\b'
+  note: "East-bloc tape gear: low resale outside collectors, but simple to fix and parts units are plentiful."
+
+# -- Kinds of gear ------------------------------------------------------------------------------------------------
+- match: '\b(rc[ -]?m ?90|gf[ -]?777)\b'
+  note: "One of the big-name 80s boomboxes: collectible, worth buying broken if complete."
+- match: '\bboombox\w*|\bradio ?casetofon\w*'
+  note: "Boombox: only the big 80s flagships are collectible. The rest are belts and low resale."
+- match: '\b(walkman\w*|wakman|wm[ -]?\w*\d)\b'
+  note: "Walkman: belts turn to goo with age. Cheap fix, but resale depends on the model: WM-D6C, DD and F1 sell, budget ones don't."
+- match: '\b(dublu|double)[ -]?(deck|dek|casetofon|cassette)|\bdublucasetofon|\b(ct|tc|kx|ad|td)[ -]?w[a-z]?[ -]?\d|\brs[ -]?tr ?\d{3}|\bgx[ -]?m ?\d{3}w\b|\bw[ -]?\d{3}c?\b'
+  note: "Dual-well deck: cheap to buy, cheap to sell. One dead well is common and is usually belts. Only worth it at a low price."
+- match: '\b(magnetofo\w*|reel|bobin\w*|tape recorder)\b'
+  note: "Reel-to-reel: check heads and brakes. Pinch roller and brake pads are cheap; heads aren't."
+- match: '\breportofo\w*|\bdictaphone|\bpocket memo\b'
+  note: "Dictaphone: little resale value, and digital ones aren't tape at all. Buy only for parts or a collector."
+- match: '\bbeocord\b'
+  note: "B&O Beocord: the design sells it. Mechanisms are B&O-specific, so parts come from donor units."
+- match: '\b(3|three|trei)[ -]?(head|capete)\b'
+  note: "3-head deck: can monitor while recording and resells for more. Worn heads are the costly fault, so ask for a head photo."
+
+# -- Brands -------------------------------------------------------------------------------------------------------
+- match: '\bnakamichi\b'
+  note: "Nakamichi sells on the name alone. Heads are the costly part: ask for a close photo of the head face before buying."
+- match: '\bsony\b'
+  note: "Sony decks: belts are the usual, cheap fault. Heads on the ES models rarely wear out."
+- match: '\bakai\b'
+  note: "Akai: GX glass-ferrite heads rarely wear out. Most faults are belts, idlers and dirty switches."
+- match: '\bpioneer\b'
+  note: "Pioneer: belts and idler tyres are the usual faults. Parts units are easy to find in RO."
+- match: '\btechnics\b'
+  note: "Technics: belts and the cam mechanism are the usual faults. 3-head and dbx models resell best."
+- match: '\baiwa\b'
+  note: "Aiwa: belts and idler tyres are the usual faults. Only the XK-S and better AD-F models resell well."
+- match: '\bdenon\b'
+  note: "Denon: robust mechanisms; belts and the cam gear are the usual faults."
+- match: '\byamaha\b'
+  note: "Yamaha: well-made decks. Belts and the idler are the usual faults; 3-head models are worth more."
+- match: '\b(kenwood|trio)\b'
+  note: "Kenwood: belts and the idler are the usual faults. 3-head dual-capstan models resell best."
+- match: '\bjvc\b'
+  note: "JVC: belts and the idler are routine fixes. Mid-range resale; 3-head TD-V models are the ones to look for."
+- match: '\brevox\b'
+  note: "Revox: Swiss-built with strong RO demand. Parts are still available from specialists."
+- match: '\b(teac|tascam)\b'
+  note: "Teac/Tascam: solid, serviceable decks. The reel decks are worth more than the cassette ones."
+- match: '\bonkyo\b'
+  note: "Onkyo Integra: solid decks with mid resale. Belts and the idler are the usual faults."
+- match: '\bmarantz\b'
+  note: "Marantz: the name helps resale; 70s models sell on looks. Belts and idler are the usual faults."
+- match: '\bharman\W?kardon\b'
+  note: "Harman Kardon: some decks are 3-head dual-capstan and resell well. Belts are the usual fault."
+- match: '\b(philips|grundig|dual)\b'
+  note: "European brand: modest resale in RO. Only worth it cheap, unless it's a top model."
+- match: '\b(sansui|luxman|otari|studer)\b'
+  note: "Rare in RO and well built: worth a look even broken."
+- match: '\b(panasonic|sharp|toshiba|hitachi|sanyo|alpine|rotel|tandberg)\b'
+  note: "Less sought-after brand for decks: resale is modest, so buy cheap or for parts."
+
+# -- Catch-all ----------------------------------------------------------------------------------------------------
+- match: '\b(deck\w*|casetofo\w*|cassette|kassett\w*|minidisc)\b'
+  note: "Most 'not working' decks need belts and an idler tyre. Worn heads or a dead motor are what kill the margin."
