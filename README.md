@@ -37,7 +37,7 @@ One-time setup:
 uv sync                                   # install dependencies
 cp .env.example .env                      # then edit it:
 uv run python -c "import secrets; print(secrets.token_urlsafe(48))"   # → RETRORADAR_SECRET_KEY
-uv run retroradar hash-password           # → RETRORADAR_PASSWORD_HASH
+uv run retroradar hash-password           # → RETRORADAR_PASSWORD_HASH (or RETRORADAR_AUTH=0: no login, localhost only)
 uv run retroradar migrate                 # create/upgrade the database in ./var
 ```
 

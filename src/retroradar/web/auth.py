@@ -1,7 +1,10 @@
 """Single-user session login and CSRF protection.
 
-Login is required even on the LAN. Every state-changing request must carry the session's CSRF token, either as
-a `csrf_token` form field or an `X-CSRF-Token` header (HTMX sends the header automatically, see base.html).
+Login is required even on the LAN; it can be switched off (RETRORADAR_AUTH=0) only while the server listens on
+loopback. CSRF protection stays on either way, so other websites can't trigger actions.
+
+Every state-changing request must carry the session's CSRF token, either as a `csrf_token` form field or an
+`X-CSRF-Token` header (HTMX sends the header automatically, see base.html).
 """
 
 from __future__ import annotations
@@ -27,6 +30,8 @@ def csrf_token(request: Request) -> str:
 
 
 def require_user(request: Request) -> str:
+    if not request.app.state.settings.auth:
+        return "owner"
     user = request.session.get(SESSION_USER)
     if not user:
         raise LoginRequired

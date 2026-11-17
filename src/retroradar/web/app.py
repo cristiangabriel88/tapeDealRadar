@@ -42,6 +42,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     if len(settings.secret_key.get_secret_value()) < 32:
         raise RuntimeError("RETRORADAR_SECRET_KEY must be set (32+ characters). See .env.example.")
+    if settings.auth_disabled_unsafely:
+        raise RuntimeError("RETRORADAR_AUTH=0 is only allowed with RETRORADAR_HOST=127.0.0.1.")
 
     app = FastAPI(title="RetroRadar", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
@@ -52,6 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     templates.env.globals.update(
         app_version=__version__,
         demo_mode=settings.demo,
+        auth_enabled=settings.auth,
         csrf_token=csrf_token,
         config_problems=settings.problems(),
         has_pending=pages.has_pending,

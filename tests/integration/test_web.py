@@ -81,3 +81,31 @@ def test_app_refuses_to_start_without_secret_key(migrated):
 
     with pytest.raises(RuntimeError, match="SECRET_KEY"):
         create_app(migrated.model_copy(update={"secret_key": SecretStr("")}))
+
+
+@pytest.fixture
+def no_auth_client(migrated):
+    from retroradar.web.app import create_app
+
+    app = create_app(migrated.model_copy(update={"auth": False}))
+    with TestClient(app) as c:
+        yield c
+    app.state.engine.dispose()
+
+
+def test_auth_off_opens_pages_without_login(no_auth_client):
+    resp = no_auth_client.get("/")
+    assert resp.status_code == 200
+    assert "Log out" not in resp.text
+    assert no_auth_client.get("/login", follow_redirects=False).headers["location"] == "/"
+
+
+def test_auth_off_still_requires_csrf(no_auth_client):
+    assert no_auth_client.post("/sweep").status_code == 403
+
+
+def test_auth_off_refuses_to_listen_on_the_network(migrated):
+    from retroradar.web.app import create_app
+
+    with pytest.raises(RuntimeError, match="RETRORADAR_AUTH=0"):
+        create_app(migrated.model_copy(update={"auth": False, "host": "0.0.0.0"}))

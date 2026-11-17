@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 
 @router.get("/login")
 def login_form(request: Request):
-    if request.session.get(SESSION_USER):
+    if request.session.get(SESSION_USER) or not request.app.state.settings.auth:
         return RedirectResponse("/", status_code=303)
     return render(request, "pages/login.html", {"error": None})
 
