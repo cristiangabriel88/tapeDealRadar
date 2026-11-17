@@ -1,4 +1,4 @@
-"""CLI entry point: `retroradar web|worker|sweep|recheck|migrate|makemigration|hash-password`."""
+"""CLI entry point: `retroradar web|worker|sweep|recheck|estimate|reclassify|migrate|makemigration|hash-password`."""
 
 from __future__ import annotations
 
@@ -76,6 +76,38 @@ def _cmd_recheck(args) -> int:
     return 0
 
 
+def _cmd_estimate(args) -> int:
+    from retroradar.db import make_engine, make_session_factory
+    from retroradar.jobs.estimate import run_repair_estimates
+
+    configure_logging("WARNING")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    factory = make_session_factory(make_engine(get_settings()))
+    result = run_repair_estimates(factory, cap=args.cap, force=args.force, progress=lambda m: print(m, flush=True))
+    print(f"Searched {result['searched']} model(s), found {result['comps']} prices.")
+    return 1 if result["blocked"] else 0
+
+
+def _cmd_reclassify(_args) -> int:
+    from sqlalchemy import select
+
+    from retroradar.db import make_engine, make_session_factory, session_scope
+    from retroradar.models import Listing
+    from retroradar.pipeline.ingest import classify
+
+    factory = make_session_factory(make_engine(get_settings()))
+    with session_scope(factory) as s:
+        listings = s.scalars(select(Listing)).all()
+        for listing in listings:
+            classify(listing)
+        relevant = sum(x.is_relevant for x in listings)
+        broken = sum(x.is_relevant and x.is_broken for x in listings)
+        clear = sum(x.is_relevant and x.is_broken and x.model_key is not None for x in listings)
+    print(f"{len(listings)} listings: {relevant} tape gear, {broken} of them broken, {clear} with a clear model.")
+    return 0
+
+
 def _cmd_migrate(_args) -> int:
     from retroradar.migrate import upgrade
 
@@ -122,6 +154,13 @@ def main(argv: list[str] | None = None) -> int:
     rc = sub.add_parser("recheck", help="re-check one listing's availability (one request)")
     rc.add_argument("listing_id", type=int)
     rc.set_defaults(func=_cmd_recheck)
+    es = sub.add_parser("estimate", help="look up working-unit prices for broken listings on OLX")
+    es.add_argument("--cap", type=int, default=30, help="max models searched (one request each, default 30)")
+    es.add_argument("--force", action="store_true", help="search again even if searched recently")
+    es.set_defaults(func=_cmd_estimate)
+    sub.add_parser("reclassify", help="re-run tape-gear/broken/model detection on stored listings").set_defaults(
+        func=_cmd_reclassify
+    )
     sub.add_parser("migrate", help="upgrade the database schema").set_defaults(func=_cmd_migrate)
     mk = sub.add_parser("makemigration", help="autogenerate a migration (development)")
     mk.add_argument("message")

@@ -4,7 +4,7 @@
 <main class="login">
   <form method="post" action="/login" class="login-card">
     <div class="login-brand">
-      <img src="{{ url_for('static', path='img/favicon.svg') }}" alt="" width="40" height="40">
+      <img src="{{ asset('img/favicon.svg') }}" alt="" width="40" height="40">
       <h1>RetroRadar</h1>
     </div>
     {% if config_problems %}

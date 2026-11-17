@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
   <title>{% block title %}RetroRadar{% endblock %} · RetroRadar</title>
-  <link rel="icon" href="{{ url_for('static', path='img/favicon.svg') }}" type="image/svg+xml">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v={{ app_version }}">
-  <script src="{{ url_for('static', path='js/theme.js') }}?v={{ app_version }}"></script>
-  <script src="{{ url_for('static', path='js/htmx.min.js') }}" defer></script>
+  <link rel="icon" href="{{ asset('img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  <script src="{{ asset('js/theme.js') }}"></script>
+  <script src="{{ asset('js/htmx.min.js') }}" defer></script>
+  {% block head %}{% endblock %}
 </head>
 {% set nav = nav | default('') %}
 <body hx-headers='{"X-CSRF-Token": "{{ csrf_token(request) }}"}'>
@@ -19,12 +20,13 @@
   <div class="shell">
     <nav class="rail" aria-label="Main">
       <a class="brand" href="/">
-        <img src="{{ url_for('static', path='img/favicon.svg') }}" alt="" width="28" height="28">
+        <img src="{{ asset('img/favicon.svg') }}" alt="" width="28" height="28">
         <span>RetroRadar</span>
       </a>
       {% set items = [
         ('dashboard', '/', 'Dashboard', true),
         ('deals', '/deals', 'Deals', true),
+        ('broken', '/broken', 'Broken', true),
         ('watchlist', '/watchlist', 'Watchlist', false),
         ('catalog', '/catalog', 'Catalog', false),
         ('sources', '/sources', 'Sources', true),
@@ -67,7 +69,7 @@
     <nav class="bottombar" aria-label="Main (mobile)">
       <a href="/" class="{% if nav == 'dashboard' %}is-active{% endif %}">Dashboard</a>
       <a href="/deals" class="{% if nav == 'deals' %}is-active{% endif %}">Deals</a>
-      <span class="is-disabled">Pipeline</span>
+      <a href="/broken" class="{% if nav == 'broken' %}is-active{% endif %}">Broken</a>
       <a href="/sources" class="{% if nav == 'sources' %}is-active{% endif %}">Sources</a>
     </nav>
   </div>

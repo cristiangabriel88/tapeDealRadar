@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from retroradar.models import Availability, AvailabilityCheck, ChangeKind, Listing, ListingObservation, Source
 from retroradar.pipeline.relevance import is_relevant
+from retroradar.pipeline.repair import identify, is_broken
 from retroradar.sources.base import AvailabilityResult, RawListing
 from retroradar.timeutil import utcnow
 
@@ -193,7 +194,15 @@ def _fill(listing: Listing, raw: RawListing, only_missing: bool = False, replace
         if only_missing and name not in always_update and getattr(listing, name) not in (None, [], ""):
             continue
         setattr(listing, name, value)
+    classify(listing)
+
+
+def classify(listing: Listing) -> None:
+    """Derived flags; recomputed on every upsert and by `retroradar reclassify` when the rules change."""
     listing.is_relevant = is_relevant(listing.title, listing.description)
+    listing.is_broken = is_broken(listing.title, listing.description)
+    model = identify(listing.title)
+    listing.model_key = model.key if model else None
 
 
 def _naive(dt: datetime | None) -> datetime | None:

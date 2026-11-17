@@ -36,3 +36,11 @@ def money(value: float | None, currency: str | None = None) -> str:
     number = f"{value:,.0f}" if float(value).is_integer() else f"{value:,.2f}"
     number = number.replace(",", " ")  # Romanian-style thousands separator
     return f"{number} {currency or ''}".strip()
+
+
+def signed(value: float | None, currency: str = "RON") -> str:
+    """Estimated profit: "+520 RON" / "−120 RON" (a real minus sign)."""
+    if value is None:
+        return ""
+    sign = "+" if value >= 0 else "−"
+    return f"{sign}{money(round(abs(value)), currency)}"

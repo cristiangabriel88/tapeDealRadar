@@ -24,8 +24,12 @@ TAPE_GEAR = re.compile(
     r")\b"
 )
 
-# Phrases that mention cassettes but aren't equipment for sale.
-NOT_GEAR = re.compile(r"\btransfer\w* (de )?casete\b|\bcaseta de (viteze|directie)\b")
+# Phrases that mention cassettes but aren't equipment for sale, and construction-machinery parts ads whose part
+# numbers look like deck model codes ("Injector Kubota KX033-4 ... + piese Kubota").
+NOT_GEAR = re.compile(
+    r"\btransfer\w* (de )?casete\b|\bcaseta de (viteze|directie)\b|"
+    r"\b(kubota|komatsu|caterpillar|yanmar|lombardini|hatz|(mini|buldo)?excavat\w*|utilaj\w*|injector\w*)\b|\+ ?piese\b"
+)
 
 BRANDS = [
     "nakamichi", "sony", "pioneer", "akai", "aiwa", "technics", "panasonic", "kenwood", "trio", "dual", "revox",
@@ -36,7 +40,7 @@ BRAND_RE = re.compile(r"\b(" + "|".join(re.escape(b) for b in BRANDS) + r")\b")
 
 # Model-code prefixes typical for cassette decks, Walkmans and MiniDisc units.
 MODEL_CODE = re.compile(
-    r"\b(tc-?[a-z]{0,3}\d{2,4}|ct-?[a-z]?\d{2,4}|gx-?[a-z]?\d{2,3}|kx-?\d{3,4}|rs-?[a-z]{1,2}\d{2,3}|"
+    r"\b(tc-?[a-z]{0,3}\d{2,4}|ct-?[a-z]?\d{2,4}|gx-?[a-z]?\d{2,3}|kx-?\d{2,4}r?|rs-?[a-z]{0,2}\d{2,3}a?|"
     r"td-?[a-z]?\d{3,4}|drm-?\d{2,4}|dr-?m\d{2}|bx-?\d{3}|zx-?\d{1,3}|cr-?\d|ad-?f?\d{3,4}|xk-?[a-z]?\d{3,4}|"
     r"tcd-?\d{3,4}|b\s?215|b\s?710|wm-?[a-z]{0,3}\d{1,4}|tps-?l2|mz-?[a-z]{0,2}\d{2,4}|c-?\d{3}|"
     r"v-?\d{3,4}x?|dx-?\d{3,4}|k-?\d{3,4}|sd-?\d{3})\b"

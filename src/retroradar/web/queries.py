@@ -1,14 +1,18 @@
-"""Listing queries shared by the dashboard and the Deals page."""
+"""Listing queries shared by the dashboard, the Deals page and the Broken page."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, fields
+import re
+from dataclasses import dataclass, field, fields
 from datetime import timedelta
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from retroradar.models import Availability, Listing, Source
+from retroradar.pipeline.relevance import BRANDS, is_relevant
+from retroradar.pipeline.repair import is_junk
+from retroradar.pipeline.valuation import Assessment, Assumptions, assess_all, difficulty_at_most
 from retroradar.timeutil import utcnow
 
 LIVE_STATES = (Availability.VERIFIED_ACTIVE, Availability.LIKELY_ACTIVE, Availability.USER_CAPTURED)
@@ -24,37 +28,54 @@ SORTS = {
     "verified": (Listing.last_verified_at.desc().nulls_last(),),
 }
 
+# Known brands for the Deals filter, until the M2 catalog replaces the relevance list. Value -> label.
+_BRAND_CAPS = {"jvc": "JVC", "teac": "TEAC", "uher": "UHER"}
+BRAND_OPTIONS = {b: _BRAND_CAPS.get(b, b.title()) for b in sorted(BRANDS)}
+
+
+def _brand_pattern(brands: list[str]) -> str:
+    # Whole words, so "sharp" doesn't match "sharpness"; "harman kardon" also matches "Harman/Kardon".
+    words = (re.escape(b).replace(r"\ ", r"[\s/-]?") for b in brands)
+    return r"(?i)\b(" + "|".join(words) + r")\b"  # inline flag: SQLite's REGEXP ignores regexp_match(flags=)
+
 
 @dataclass
 class DealFilters:
     q: str = ""
     region: str = ""  # "", RO, EU
     source: str = ""
-    state: str = "live"  # live | verified | all | gone
+    avail: str = "live"  # live | verified | all | gone  (not "state": password managers read that as an address field)
     relevant: str = "1"  # "1" = tape gear only, "" = everything collected
     drops: str = ""  # "1" = only listings whose price went down
     min_price: str = ""
     max_price: str = ""
     sort: str = "newest"
+    brand: list[str] = field(default_factory=list)  # any of these; empty = no brand filter
     offset: int = 0
 
     @classmethod
     def from_query(cls, params) -> DealFilters:
-        values = {}
+        values: dict = {}
         for f in fields(cls):
-            if f.name in params:
+            if f.name == "brand":
+                values["brand"] = [b for b in params.getlist("brand") if b in BRAND_OPTIONS]
+            elif f.name in params:
                 raw = params.get(f.name)
                 values[f.name] = int(raw) if f.name == "offset" and str(raw).isdigit() else raw
         flt = cls(**values)
-        if flt.sort not in SORTS:
-            flt.sort = "newest"
+        if flt.sort not in cls.sorts():
+            flt.sort = cls.sort
         return flt
+
+    @classmethod
+    def sorts(cls) -> dict[str, str]:
+        return DEAL_SORT_LABELS
 
     def query_string(self, **overrides) -> str:
         from urllib.parse import urlencode
 
         data = {f.name: getattr(self, f.name) for f in fields(self)} | overrides
-        return urlencode({k: v for k, v in data.items() if v not in ("", 0, None)})
+        return urlencode({k: v for k, v in data.items() if v not in ("", 0, None, [])}, doseq=True)
 
 
 def _price(value: str) -> float | None:
@@ -68,16 +89,18 @@ def deals_query(flt: DealFilters) -> Select:
     stmt = select(Listing).join(Source).options(joinedload(Listing.source))
     if flt.relevant:
         stmt = stmt.where(Listing.is_relevant.is_(True))
-    if flt.state == "live":
+    if flt.avail == "live":
         stmt = stmt.where(Listing.availability.in_(LIVE_STATES))
-    elif flt.state == "verified":
+    elif flt.avail == "verified":
         stmt = stmt.where(Listing.availability == Availability.VERIFIED_ACTIVE)
-    elif flt.state == "gone":
+    elif flt.avail == "gone":
         stmt = stmt.where(Listing.availability.in_(GONE_STATES))
     if flt.region in ("RO", "EU"):
         stmt = stmt.where(Source.region == flt.region)
     if flt.source:
         stmt = stmt.where(Source.key == flt.source)
+    if flt.brand:
+        stmt = stmt.where(Listing.title.regexp_match(_brand_pattern(flt.brand)))
     if flt.drops:
         stmt = stmt.where(Listing.previous_price.is_not(None), Listing.price < Listing.previous_price)
     if (lo := _price(flt.min_price)) is not None:
@@ -88,7 +111,60 @@ def deals_query(flt: DealFilters) -> Select:
         for word in flt.q.split()[:6]:
             like = f"%{word}%"
             stmt = stmt.where(or_(Listing.title.ilike(like), Listing.description.ilike(like)))
-    return stmt.order_by(*SORTS[flt.sort], Listing.id.desc())
+    return stmt.order_by(*SORTS.get(flt.sort, SORTS["newest"]), Listing.id.desc())
+
+
+DEAL_SORT_LABELS = {
+    "newest": "Newest found",
+    "posted": "Newest posted",
+    "price_asc": "Lowest price",
+    "price_desc": "Highest price",
+    "drop": "Largest price drop",
+    "verified": "Recently verified",
+}
+BROKEN_SORT_LABELS = {
+    "profit": "Highest estimated profit",
+    "bid_gap": "Most under max bid",
+    "newest": "Newest found",
+    "posted": "Newest posted",
+    "price_asc": "Lowest price",
+}
+
+
+@dataclass
+class BrokenFilters(DealFilters):
+    sort: str = "profit"
+    min_profit: str = ""
+    difficulty: str = ""  # "" | easy | medium | hard (at most) | unknown
+    model: str = ""  # "" | clear | priced
+
+    @classmethod
+    def sorts(cls) -> dict[str, str]:
+        return BROKEN_SORT_LABELS
+
+
+def find_broken(
+    session: Session, flt: BrokenFilters, assumptions: Assumptions
+) -> tuple[list[Listing], dict[int, Assessment], int]:
+    """Broken listings with their fix-and-resell assessment. There are at most a few hundred, so estimates,
+    the estimate-based filters and sorting happen in Python."""
+    rows = session.scalars(deals_query(flt).where(Listing.is_broken.is_(True))).unique().all()
+    # Multi-item ads and car/amp ads can mention a broken deck in passing; the title has to be tape gear.
+    rows = [r for r in rows if not is_junk(r.title) and (not flt.relevant or is_relevant(r.title))]
+    assessed = assess_all(session, rows, assumptions)
+    if flt.model == "clear":
+        rows = [r for r in rows if assessed[r.id].model is not None]
+    elif flt.model == "priced":
+        rows = [r for r in rows if assessed[r.id].profit is not None]
+    if (lo := _price(flt.min_profit)) is not None:
+        rows = [r for r in rows if (assessed[r.id].profit or float("-inf")) >= lo]
+    if flt.difficulty in ("easy", "medium", "hard", "unknown"):
+        rows = [r for r in rows if difficulty_at_most(assessed[r.id], flt.difficulty)]
+    if flt.sort in ("profit", "bid_gap"):
+        metric = (lambda r: assessed[r.id].profit) if flt.sort == "profit" else (lambda r: assessed[r.id].bid_gap)
+        rows.sort(key=lambda r: (metric(r) is None, -(metric(r) or 0)))  # stable: ties keep the SQL order
+    page = rows[flt.offset : flt.offset + PAGE_SIZE]
+    return page, {r.id: assessed[r.id] for r in page}, len(rows)
 
 
 def find_deals(session: Session, flt: DealFilters) -> tuple[list[Listing], int]:

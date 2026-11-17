@@ -1,12 +1,12 @@
 {% from "partials/_macros.html" import listing_card, empty_state %}
 <section id="results" class="results">
   <div class="results-head">
-    <span class="mono">{{ total }}</span> <span class="muted">listing{{ '' if total == 1 else 's' }}</span>
+    <span class="mono">{{ total }}</span> <span class="muted">{% if assessments is defined %}broken {% endif %}listing{{ '' if total == 1 else 's' }}</span>
     {% if not flt.relevant %}<span class="muted">· including non-tape audio</span>{% endif %}
   </div>
   {% if listings %}
   <div id="grid" class="grid">
-    {% for l in listings %}{{ listing_card(l) }}{% endfor %}
+    {% for l in listings %}{{ listing_card(l, assessments[l.id] if assessments is defined else none) }}{% endfor %}
   </div>
   {% include "partials/_deals_more_button.html" %}
   {% else %}

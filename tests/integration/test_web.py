@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -58,6 +60,14 @@ def test_security_headers(client):
     assert "script-src 'self'" in resp.headers["Content-Security-Policy"]
     assert resp.headers["Referrer-Policy"] == "no-referrer"
     assert resp.headers["X-Frame-Options"] == "DENY"
+
+
+def test_scripts_served_as_javascript(client):
+    # With nosniff, a text/plain script (Windows registry default) is refused and htmx never loads.
+    resp = client.get("/static/js/htmx.min.js")
+    assert resp.headers["content-type"].startswith("text/javascript")
+    # Versioned URL, so a browser that cached the bad type fetches a fresh copy instead of revalidating it.
+    assert re.search(r'src="/static/js/htmx\.min\.js\?v=[0-9a-f]+"', client.get("/login").text)
 
 
 def test_healthz_is_public(client):

@@ -13,6 +13,8 @@ from retroradar.pipeline.relevance import is_relevant
         "Technics RS-B965",
         "Dual C 919 deck",
         "Casetofón vechi",  # diacritics folded
+        "Technics RS-676A",
+        "Kenwood KX-74R Autoreverse",
     ],
 )
 def test_tape_gear_is_relevant(title):

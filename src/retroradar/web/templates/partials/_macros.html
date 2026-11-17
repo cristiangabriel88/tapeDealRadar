@@ -46,7 +46,40 @@
 </div>
 {%- endmacro %}
 
-{% macro listing_card(l) -%}
+{% macro difficulty_pill(a) -%}
+{%- if a.hints -%}
+{%- set h = a.hints[0] -%}
+<span class="pill pill-{{ {'easy': 'ok', 'medium': 'warn', 'hard': 'bad'}[h.difficulty] }}" title="From the ad: “{{ h.words }}”. A keyword hint, not a diagnosis.">{{ h.difficulty | capitalize }} · {{ h.symptom }}</span>
+{%- else -%}
+<span class="pill pill-mute" title="The ad doesn't describe the fault in words we recognise. Ask the seller.">Fault unknown</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro repair_block(l, a) -%}
+{%- set e = a.estimate -%}
+<div class="repair">
+  <div class="repair-head">
+    <span class="repair-model{% if not a.model %} muted{% endif %}">{{ a.model.label if a.model else 'Model unclear' }}</span>
+    {{ difficulty_pill(a) }}
+  </div>
+  {% if not a.model %}
+  <p class="repair-note">Set the model on the <a href="/listing/{{ l.id }}#repair">details page</a> to get an estimate.</p>
+  {% elif e.insufficient %}
+  <p class="repair-note">{% if a.searching %}Price lookup pending: it runs after the next sweep.
+    {%- else %}Not enough data: {{ e.used | length }} working-unit price{{ '' if e.used | length == 1 else 's' }} found, 3 needed.{% endif %}</p>
+  {% else %}
+  <dl class="repair-figures">
+    <div class="repair-profit"><dt>Fix &amp; resell</dt>
+      <dd class="mono tone-{{ 'ok' if (e.profit or 0) >= 0 else 'bad' }}">{{ e.profit | signed if e.profit is not none else 'no price' }}</dd></div>
+    <div><dt>Max bid</dt><dd class="mono">{{ e.max_bid | round | money('RON') }}</dd></div>
+    <div><dt>Working ≈</dt><dd class="mono" title="Median of {{ e.used | length }} asking prices for working units">{{ e.median | round | money('RON') }} <span class="muted">· {{ e.used | length }} prices</span></dd></div>
+    {% if e.profit is not none %}<div><dt>Range</dt><dd class="mono">{{ e.profit_low | signed }} … {{ e.profit_high | signed }}</dd></div>{% endif %}
+  </dl>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro listing_card(l, a=none) -%}
 <article class="card">
   <a class="card-media" href="/listing/{{ l.id }}" tabindex="-1" aria-hidden="true">
     {% if l.image_url %}<img src="{{ l.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">
@@ -60,6 +93,7 @@
     <h3 class="card-title"><a href="/listing/{{ l.id }}">{{ l.title }}</a></h3>
     {{ price_block(l) }}
     {{ state_pill(l) }}
+    {% if a %}{{ repair_block(l, a) }}{% endif %}
     <dl class="card-facts">
       <div><dt>Posted</dt><dd>{{ l.posted_at | age if l.posted_at else 'not stated' }}</dd></div>
       <div><dt>First seen</dt><dd>{{ l.first_seen_at | age }}</dd></div>

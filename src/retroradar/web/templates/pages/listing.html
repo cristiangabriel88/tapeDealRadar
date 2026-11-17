@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% from "partials/_macros.html" import state_pill, price_block %}
+{% from "partials/_macros.html" import state_pill, price_block, difficulty_pill %}
 {% block title %}{{ l.title }}{% endblock %}
+{% block head %}<script src="{{ asset('js/gallery.js') }}" defer></script>{% endblock %}
 {% block content %}
-<nav class="crumbs"><a href="/deals">← Deals</a></nav>
+<nav class="crumbs">{% if l.is_broken %}<a href="/broken">← Broken</a>{% else %}<a href="/deals">← Deals</a>{% endif %}</nav>
 
 <header class="detail-head">
   <div class="detail-title">
@@ -22,8 +23,23 @@
 <div class="detail-grid">
   <section class="panel">
     {% if l.photos %}
-    <div class="gallery">
-      {% for src in l.photos[:6] %}<a href="{{ src }}" target="_blank" rel="noopener noreferrer"><img src="{{ src }}" alt="Photo {{ loop.index }}" loading="lazy" referrerpolicy="no-referrer"></a>{% endfor %}
+    {% set many = l.photos | length > 1 %}
+    <div class="gallery" data-gallery aria-roledescription="carousel" aria-label="Photos">
+      <div class="gallery-stage">
+        <a href="{{ l.photos[0] }}" target="_blank" rel="noopener noreferrer" data-gallery-link title="Open full size">
+          <img src="{{ l.photos[0] }}" alt="Photo 1 of {{ l.photos | length }}" referrerpolicy="no-referrer" data-gallery-main>
+        </a>
+        {% if many %}
+        <button class="gallery-arrow gallery-prev" type="button" data-gallery-step="-1" aria-label="Previous photo">‹</button>
+        <button class="gallery-arrow gallery-next" type="button" data-gallery-step="1" aria-label="Next photo">›</button>
+        <span class="gallery-count" data-gallery-count>1 / {{ l.photos | length }}</span>
+        {% endif %}
+      </div>
+      {% if many %}
+      <div class="gallery-thumbs">
+        {% for src in l.photos %}<a href="{{ src }}" class="gallery-thumb{% if loop.first %} is-active{% endif %}" data-gallery-thumb aria-label="Show photo {{ loop.index }}"{% if loop.first %} aria-current="true"{% endif %}><img src="{{ src }}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>{% endfor %}
+      </div>
+      {% endif %}
     </div>
     {% endif %}
     <h2>Description</h2>
@@ -46,6 +62,79 @@
     </dl>
   </aside>
 </div>
+
+{% if a is defined %}
+{% set e = a.estimate %}
+<section class="panel repair-panel" id="repair">
+  <div class="panel-head">
+    <h2>Repair estimate</h2>
+    {{ difficulty_pill(a) }}
+  </div>
+  <div class="repair-grid">
+    <div>
+      {% if e and not e.insufficient %}
+      <dl class="facts">
+        <div><dt>Working units ask (median of {{ e.used | length }})</dt><dd class="mono">{{ e.median | round | money('RON') }} <span class="muted">(middle half {{ e.p25 | round | money('RON') }} – {{ e.p75 | round | money('RON') }})</span></dd></div>
+        <div><dt>Expected sale after −{{ assumptions.haggle_pct | round | int }}% haggle</dt><dd class="mono">{{ e.resale | round | money('RON') }}</dd></div>
+        <div><dt>Repair{% if l.repair_cost_override is not none %} (your figure for this item){% endif %}</dt><dd class="mono">−{{ e.repair | round | money('RON') }}</dd></div>
+        <div><dt>Shipping to buyer</dt><dd class="mono">−{{ e.shipping | round | money('RON') }}</dd></div>
+        {% if e.fees %}<div><dt>Selling fee ({{ '%g' | format(assumptions.fee_pct) }}%)</dt><dd class="mono">−{{ e.fees | round | money('RON') }}</dd></div>{% endif %}
+        <div><dt>Asking price{% if l.currency == 'EUR' %} (at {{ '%g' | format(assumptions.eur_ron) }} RON/EUR){% endif %}</dt><dd class="mono">{{ '−' ~ (a.price_ron | round | money('RON')) if a.price_ron is not none else 'not stated' }}</dd></div>
+        {% if e.profit is not none %}
+        <div><dt>Estimated profit if fixed</dt><dd class="mono repair-total tone-{{ 'ok' if e.profit >= 0 else 'bad' }}">{{ e.profit | signed }} <span class="muted">({{ e.profit_low | signed }} … {{ e.profit_high | signed }})</span></dd></div>
+        {% endif %}
+        <div><dt>Max bid for a {{ assumptions.margin_pct | round | int }}% margin</dt><dd class="mono">{{ e.max_bid | round | money('RON') }}</dd></div>
+      </dl>
+      {% elif not a.model %}
+      <p class="muted">The title doesn't name one clear model. Enter it below, e.g. “Akai GX-F91” or “Sony WM-D6C”.</p>
+      {% elif estimate_pending or a.searching %}
+      <p class="muted">Looking up working-unit prices for {{ a.model.label }}… {% if estimate_pending %}The worker picks this up within seconds; reload in a moment.{% else %}This runs after the next sweep.{% endif %}</p>
+      {% else %}
+      <p class="muted">Not enough data for {{ a.model.label }}: {{ e.used | length }} working-unit price{{ '' if e.used | length == 1 else 's' }} found, 3 needed. The search is repeated daily while data is thin.</p>
+      {% endif %}
+      {% if a.hints %}
+      <h3>Likely faults</h3>
+      <ul class="hint-list">
+        {% for h in a.hints %}<li><span class="pill pill-{{ {'easy': 'ok', 'medium': 'warn', 'hard': 'bad'}[h.difficulty] }}">{{ h.difficulty | capitalize }}</span> {{ h.symptom }} <span class="muted">· “{{ h.words }}”</span></li>{% endfor %}
+      </ul>
+      <p class="muted small">Keyword hints from the ad text, not a diagnosis. Ask the seller before buying.</p>
+      {% endif %}
+    </div>
+    <form method="post" action="/listing/{{ l.id }}/repair" class="repair-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+      <div class="field">
+        <label for="r-model">Model{% if not l.model_override and a.model %} <span class="muted">(from the title)</span>{% endif %}</label>
+        <input id="r-model" type="text" name="model" maxlength="80" value="{{ a.model.label if a.model else '' }}" placeholder="Brand and model, e.g. Akai GX-F91">
+      </div>
+      <div class="field">
+        <label for="r-repair">Repair cost for this item (RON)</label>
+        <input id="r-repair" type="number" step="any" min="0" name="repair_cost" value="{{ '%g' | format(l.repair_cost_override) if l.repair_cost_override is not none else '' }}" placeholder="default {{ '%g' | format(assumptions.repair_cost) }}">
+      </div>
+      <button class="btn" type="submit">Save</button>
+    </form>
+  </div>
+  {% if a.market.comps %}
+  <h3>Working-unit prices</h3>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Listing</th><th>Asking</th><th>Found</th><th></th></tr></thead>
+      <tbody>
+      {% set used_urls = e.used | map(attribute='url') | list if e else [] %}
+      {% for c in a.market.comps | sort(attribute='price_ron') %}
+        <tr{% if c.url not in used_urls %} class="muted" title="Left out as an outlier"{% endif %}>
+          <td><a href="{{ c.url }}" target="_blank" rel="noopener noreferrer">{{ c.title }}</a></td>
+          <td class="mono">{{ c.price | money(c.currency) }}</td>
+          <td>{{ c.origin }}{% if c.when %} · {{ c.when | age }}{% endif %}</td>
+          <td>{% if c.listing_id %}<a href="/listing/{{ c.listing_id }}">details</a>{% endif %}{% if c.url not in used_urls %} outlier{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% if a.market.searched_at %}<p class="muted small">OLX searched {{ a.market.searched_at | age }}{% if a.market.search_status != 'OK' %}: {{ a.market.search_status | lower }}{% if a.market.search_error %} ({{ a.market.search_error }}){% endif %}{% endif %}.</p>{% endif %}
+</section>
+{% endif %}
 
 <section class="panel">
   <h2>Availability checks</h2>

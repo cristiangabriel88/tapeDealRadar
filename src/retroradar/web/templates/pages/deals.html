@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Deals{% endblock %}
+{% block head %}<script src="{{ asset('js/deals.js') }}" defer></script>{% endblock %}
 {% block content %}
 <header class="page-head">
   <div>
@@ -8,56 +9,7 @@
   </div>
 </header>
 
-<div class="deals-layout">
-  <form class="filters panel" method="get" action="/deals"
-        hx-get="/deals" hx-target="#results" hx-swap="outerHTML" hx-push-url="true"
-        hx-trigger="change, submit, keyup changed delay:400ms from:#f-q">
-    <div class="field">
-      <label for="f-q">Search</label>
-      <input id="f-q" type="text" name="q" value="{{ flt.q }}" placeholder="akai, walkman, defect…" autocomplete="off">
-    </div>
-    <div class="field">
-      <label>Region</label>
-      <div class="seg">
-        {% for value, label in [('', 'All'), ('RO', 'Romania'), ('EU', 'Europe')] %}
-        <label class="seg-opt"><input type="radio" name="region" value="{{ value }}" {% if flt.region == value %}checked{% endif %}><span>{{ label }}</span></label>
-        {% endfor %}
-      </div>
-    </div>
-    <div class="field">
-      <label for="f-source">Marketplace</label>
-      <select id="f-source" name="source">
-        <option value="">All marketplaces</option>
-        {% for s in sources %}<option value="{{ s.key }}" {% if flt.source == s.key %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
-        <option value="capture" {% if flt.source == 'capture' %}selected{% endif %}>Captured / imported</option>
-      </select>
-    </div>
-    <div class="field">
-      <label for="f-state">Availability</label>
-      <select id="f-state" name="state">
-        {% for value, label in [('live', 'Active or likely active'), ('verified', 'Verified active only'), ('gone', 'Sold / removed / expired'), ('all', 'Everything')] %}
-        <option value="{{ value }}" {% if flt.state == value %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="field field-row">
-      <div><label for="f-min">Min price</label><input id="f-min" type="number" min="0" name="min_price" value="{{ flt.min_price }}"></div>
-      <div><label for="f-max">Max price</label><input id="f-max" type="number" min="0" name="max_price" value="{{ flt.max_price }}"></div>
-    </div>
-    <label class="check"><input type="checkbox" name="relevant" value="1" {% if flt.relevant %}checked{% endif %}> Tape gear only</label>
-    <label class="check"><input type="checkbox" name="drops" value="1" {% if flt.drops %}checked{% endif %}> Price dropped</label>
-    <div class="field">
-      <label for="f-sort">Sort by</label>
-      <select id="f-sort" name="sort">
-        {% for value, label in [('newest', 'Newest found'), ('posted', 'Newest posted'), ('price_asc', 'Lowest price'), ('price_desc', 'Highest price'), ('drop', 'Largest price drop'), ('verified', 'Recently verified')] %}
-        <option value="{{ value }}" {% if flt.sort == value %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <noscript><button class="btn btn-primary" type="submit">Apply</button></noscript>
-    <a class="btn btn-ghost btn-sm" href="/deals">Reset filters</a>
-  </form>
+{% include "partials/_deals_filters.html" %}
 
-  {% include "partials/_deals_results.html" %}
-</div>
+{% include "partials/_deals_results.html" %}
 {% endblock %}

@@ -1,7 +1,7 @@
 {% set next_offset = flt.offset + page_size %}
 <div id="more" class="more">
   {% if next_offset < total %}
-  <button class="btn" hx-get="/deals?{{ flt.query_string(offset=next_offset) }}" hx-target="#more" hx-swap="outerHTML">
+  <button class="btn" hx-get="{{ base_url }}?{{ flt.query_string(offset=next_offset) }}" hx-target="#more" hx-swap="outerHTML">
     Show more ({{ total - next_offset }} left)
   </button>
   {% endif %}

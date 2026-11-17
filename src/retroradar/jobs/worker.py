@@ -2,7 +2,9 @@
 
 - 07:00 morning sweep (zoneinfo keeps it at 07:00 local across DST changes). If the Pi was off at 07:00, the
   sweep runs on start-up until 11:00.
-- UI requests (run sweep now, recheck a listing, ping) are picked up from the job_requests table.
+- After it, price lookups for broken listings (jobs.estimate).
+- UI requests (run sweep now, recheck a listing, look up a model's prices, ping) are picked up from the
+  job_requests table.
 Idempotency lives in our own tables, so the scheduler itself can use an in-memory job store.
 """
 
@@ -19,6 +21,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from retroradar import __version__
 from retroradar.config import Settings
 from retroradar.db import make_engine, make_session_factory, session_scope
+from retroradar.jobs.estimate import run_repair_estimates
 from retroradar.jobs.requests import HANDLERS, Handler, process_pending
 from retroradar.jobs.sweep import SweepAlreadyRunning, SweepOptions, recheck_listing, run_sweep
 from retroradar.models.settings import get_value, set_value
@@ -46,6 +49,10 @@ def scheduled_sweep(factory: sessionmaker[Session]) -> None:
         return
     with session_scope(factory) as s:
         set_value(s, LAST_SCHEDULED_KEY, local_date().isoformat())
+    try:
+        run_repair_estimates(factory, progress=lambda m: log.info(m))
+    except Exception:  # the sweep itself succeeded; a lookup problem must not mark it failed
+        log.exception("price lookups after the sweep failed")
 
 
 def needs_catchup(factory: sessionmaker[Session], now: datetime | None = None) -> bool:
@@ -75,7 +82,10 @@ def build_handlers(factory: sessionmaker[Session]) -> dict[str, Handler]:
     def _recheck(_session, payload):
         return recheck_listing(factory, int(payload["listing_id"]))
 
-    return {**HANDLERS, "run_sweep": _sweep, "recheck_listing": _recheck}
+    def _estimate(_session, payload):
+        return run_repair_estimates(factory, listing_ids=[int(payload["listing_id"])], force=True)
+
+    return {**HANDLERS, "run_sweep": _sweep, "recheck_listing": _recheck, "estimate_model": _estimate}
 
 
 def build_scheduler(settings: Settings) -> BlockingScheduler:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import mimetypes
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -19,11 +20,25 @@ from retroradar.db import make_engine, make_session_factory, session_scope
 from retroradar.sources.registry import sync_sources
 from retroradar.timeutil import format_local, humanize_age
 from retroradar.web.auth import LoginRequired, csrf_token
-from retroradar.web.format import money, state_meta
-from retroradar.web.routes import auth, deals, pages
+from retroradar.web.format import money, signed, state_meta
+from retroradar.web.routes import auth, broken, deals, pages
 
 WEB_DIR = Path(__file__).parent
 log = logging.getLogger(__name__)
+
+# Windows can map .js to text/plain in the registry, which Python's mimetypes picks up; with nosniff
+# the browser then refuses to run htmx at all.
+mimetypes.add_type("text/javascript", ".js")
+
+
+def asset(path: str) -> str:
+    """Static URL that changes whenever the file does, so browsers never keep a stale copy.
+
+    A 304 revalidation reuses the cached Content-Type, so a cache-busting URL is the only way past a bad cached one.
+    """
+    mtime = (WEB_DIR / "static" / path).stat().st_mtime_ns
+    return f"/static/{path}?v={mtime:x}"
+
 
 # Strict CSP: no inline scripts or styles. External listing images are allowed (https:) for thumbnails.
 SECURITY_HEADERS = {
@@ -53,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     templates = Jinja2Templates(directory=WEB_DIR / "templates")
     templates.env.globals.update(
         app_version=__version__,
+        asset=asset,
         demo_mode=settings.demo,
         auth_enabled=settings.auth,
         csrf_token=csrf_token,
@@ -60,7 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         has_pending=pages.has_pending,
         state_meta=state_meta,
     )
-    templates.env.filters.update(age=humanize_age, local=format_local, money=money)
+    templates.env.filters.update(age=humanize_age, local=format_local, money=money, signed=signed)
     app.state.templates = templates
 
     # Register/refresh the marketplace list so the Sources page is complete before the first sweep.
@@ -104,4 +120,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth.router)
     app.include_router(pages.router)
     app.include_router(deals.router)
+    app.include_router(broken.router)
     return app

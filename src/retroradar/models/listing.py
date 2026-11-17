@@ -15,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -82,6 +83,12 @@ class Listing(Base):
     photos: Mapped[list] = mapped_column(JSON, default=list)
     is_business: Mapped[bool | None]
     is_relevant: Mapped[bool] = mapped_column(default=False, index=True)
+    # Broken tab: set by the pipeline on every upsert (pipeline.repair) ...
+    is_broken: Mapped[bool] = mapped_column(default=False, server_default=false(), index=True)
+    model_key: Mapped[str | None] = mapped_column(String(80), index=True)  # "akai gxf91" when the title is clear
+    # ... and edited only by the user on the listing page.
+    model_override: Mapped[str | None] = mapped_column(String(80))
+    repair_cost_override: Mapped[float | None] = mapped_column(Float)
 
     posted_at: Mapped[datetime | None] = mapped_column(DateTime)
     valid_to: Mapped[datetime | None] = mapped_column(DateTime)
