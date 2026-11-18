@@ -34,7 +34,7 @@ from retroradar.models import (
     SourceMode,
     SourceRun,
 )
-from retroradar.models.settings import get_value, set_value
+from retroradar.models.settings import get_value, load_dataclass, save_dataclass, set_value
 from retroradar.pipeline.ingest import apply_availability, upsert_listing
 from retroradar.sources.base import AvailabilityResult, SourceAdapter
 from retroradar.sources.http import AccessBlocked, PoliteClient, RobotsDisallowed
@@ -58,6 +58,30 @@ class SweepOptions:
     verify_cap: int = 25  # ad-page checks per source per sweep
     trigger: str = "manual"
     parallel: int = 4  # sources swept at the same time (never two requests at once to one site)
+
+
+SWEEP_SETTINGS_KEY = "sweep.settings"
+
+
+@dataclass
+class SweepSettings:
+    """The daily sweep as set on the Settings page. Still once a day; the worker picks changes up within a minute."""
+
+    enabled: bool = True
+    time: str = "07:00"  # local time, HH:MM
+    catchup_until: str = "11:00"  # a sweep missed while the machine was off runs on start-up until then
+    verify_cap: int = 25
+    parallel: int = 4
+
+    @classmethod
+    def load(cls, session: Session) -> SweepSettings:
+        return load_dataclass(session, cls, SWEEP_SETTINGS_KEY)
+
+    def save(self, session: Session) -> None:
+        save_dataclass(session, self, SWEEP_SETTINGS_KEY)
+
+    def options(self, **overrides) -> SweepOptions:
+        return SweepOptions(verify_cap=self.verify_cap, parallel=self.parallel, **overrides)
 
 
 @dataclass

@@ -404,12 +404,18 @@ details summary { cursor: pointer; color: var(--warn); font-size: 0.85rem; }
 .repair-figures dt { color: var(--text-faint); }
 .repair-figures dd { margin: 0; }
 .repair-profit dd { font-size: 1.05rem; font-weight: 700; }
-.assumptions { margin-bottom: var(--gap); }
-.assumptions > summary { color: var(--text); font-weight: 600; font-size: 0.92rem; }
-.assumptions > summary .muted { font-weight: 400; }
-.assumptions-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px 14px; margin-top: 14px; }
-.assumptions-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.assumptions-foot p { margin: 0; max-width: 80ch; font-size: 0.82rem; }
+.assumptions { margin-bottom: var(--gap); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 0.92rem; }
+.settings-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 14px; margin-top: 14px; }
+.settings-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.settings-foot p { margin: 0; max-width: 80ch; font-size: 0.82rem; }
+.settings-section { margin-bottom: var(--gap); scroll-margin-top: 16px; }
+.settings-section > .panel-head p { margin: 4px 0 0; font-size: 0.85rem; }
+.settings-saved { color: var(--ok); font-size: 0.82rem; font-weight: 600; }
+.settings-error { color: var(--bad); font-size: 0.82rem; font-weight: 600; }
+.settings-section .panel-head { align-items: flex-start; margin-bottom: 0; }
+.source-toggles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 14px; margin-top: 14px; }
+.source-toggles .check small { color: var(--text-faint); }
+.source-toggles .is-off { color: var(--text-faint); }
 .repair-panel h3 { font-size: 0.95rem; margin: 18px 0 8px; }
 .repair-grid { display: grid; grid-template-columns: 1fr 300px; gap: var(--gap); align-items: start; }
 .repair-form { display: grid; gap: 12px; padding: 14px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); }

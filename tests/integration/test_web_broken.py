@@ -5,7 +5,6 @@ from sqlalchemy import select
 from retroradar.db import session_scope
 from retroradar.models import JobRequest, Listing, ModelPriceSearch
 from retroradar.pipeline.ingest import upsert_listing
-from retroradar.pipeline.valuation import Assumptions
 from retroradar.sources.base import RawListing
 from retroradar.sources.registry import sync_sources
 from retroradar.timeutil import utcnow
@@ -90,20 +89,9 @@ def test_htmx_filter_and_more_button_stay_on_the_broken_tab(logged_in):
     assert 'action="/deals"' in logged_in.get("/deals").text
 
 
-def test_assumptions_need_csrf_and_change_the_numbers(logged_in):
-    _seed(logged_in)
-    assert logged_in.post("/broken/assumptions", data={"repair_cost": "0"}).status_code == 403
-    token = csrf_from(logged_in.get("/broken").text)
-    resp = logged_in.post(
-        "/broken/assumptions",
-        data={"csrf_token": token, "repair_cost": "0", "haggle_pct": "500", "back": "/broken?q=akai"},
-        follow_redirects=False,
-    )
-    assert resp.status_code == 303 and resp.headers["location"] == "/broken?q=akai"
-    with session_scope(logged_in.app.state.session_factory) as s:
-        a = Assumptions.load(s)
-        assert a.repair_cost == 0 and a.haggle_pct == 10  # out-of-range value ignored
-    assert "+675 RON" in logged_in.get("/broken").text
+def test_assumptions_summary_links_to_settings(logged_in):
+    html = logged_in.get("/broken").text
+    assert "repair 100 RON" in html and 'href="/settings#costs"' in html
 
 
 def test_detail_page_shows_comparables_and_saves_overrides(logged_in):

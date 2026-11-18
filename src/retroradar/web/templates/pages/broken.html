@@ -9,24 +9,10 @@
   </div>
 </header>
 
-<details class="panel assumptions">
-  <summary>Repair assumptions <span class="muted">· repair {{ assumptions.repair_cost | round | money('RON') }}, shipping {{ assumptions.shipping | round | money('RON') }}, haggle {{ assumptions.haggle_pct | round | int }}%, target margin {{ assumptions.margin_pct | round | int }}%</span></summary>
-  <form method="post" action="/broken/assumptions" class="assumptions-form">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
-    <input type="hidden" name="back" value="/broken?{{ flt.query_string() }}">
-    {% for name, label, unit in assumption_fields %}
-    <div class="field">
-      <label for="a-{{ name }}">{{ label }}{% if unit %} ({{ unit }}){% endif %}</label>
-      <input id="a-{{ name }}" type="number" step="any" min="0" name="{{ name }}" value="{{ '%g' | format(assumptions[name]) }}">
-    </div>
-    {% endfor %}
-    <div class="assumptions-foot">
-      <p class="muted">Profit = working price − haggle discount − selling fee − repair − shipping − asking price.
-        Max bid also leaves your target margin. Repair cost can be changed per item on its details page.</p>
-      <button class="btn btn-primary" type="submit">Save assumptions</button>
-    </div>
-  </form>
-</details>
+<div class="panel assumptions">
+  <span><strong>Repair assumptions</strong> <span class="muted">· repair {{ assumptions.repair_cost | round | money('RON') }}, shipping {{ assumptions.shipping | round | money('RON') }}, haggle {{ assumptions.haggle_pct | round | int }}%, target margin {{ assumptions.margin_pct | round | int }}%</span></span>
+  <a class="btn btn-ghost btn-sm" href="/settings#costs">Change in Settings →</a>
+</div>
 
 {% include "partials/_deals_filters.html" %}
 

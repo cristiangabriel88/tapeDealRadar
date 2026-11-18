@@ -1,4 +1,4 @@
-"""Display helpers used by templates."""
+"""Display helpers used by templates, and parsing of numbers typed into forms."""
 
 from __future__ import annotations
 
@@ -28,6 +28,15 @@ STATE_META: dict[str, tuple[str, str, str]] = {
 
 def state_meta(state) -> tuple[str, str, str]:
     return STATE_META.get(state, STATE_META[Availability.UNKNOWN])
+
+
+def parse_number(value, low: float = 0, high: float = 1_000_000) -> float | None:
+    """A number typed into a form ("12,5" works too), or None when it isn't one or is out of range."""
+    try:
+        number = float(str(value).replace(",", ".").strip())
+    except ValueError:
+        return None
+    return number if low <= number <= high else None
 
 
 def money(value: float | None, currency: str | None = None) -> str:

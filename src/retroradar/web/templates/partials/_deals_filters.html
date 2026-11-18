@@ -1,6 +1,7 @@
 <form class="filters panel" method="get" action="{{ base_url }}" autocomplete="off"
       hx-get="{{ base_url }}" hx-target="#results" hx-swap="outerHTML" hx-push-url="true"
       hx-trigger="change, submit, keyup changed delay:400ms from:#f-q">
+  <input type="hidden" name="f" value="1">
   <div class="field field-search">
     <label for="f-q">Search</label>
     <input id="f-q" type="text" name="q" value="{{ flt.q }}" placeholder="akai, walkman, defect…" autocomplete="off">

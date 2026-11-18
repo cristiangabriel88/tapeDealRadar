@@ -1,12 +1,14 @@
 import re
 
 from sqlalchemy import select
+from starlette.datastructures import QueryParams
 
 from retroradar.db import session_scope
 from retroradar.models import Availability, JobRequest, Listing
 from retroradar.pipeline.ingest import apply_availability, upsert_listing
 from retroradar.sources.base import AvailabilityResult, RawListing
 from retroradar.sources.registry import sync_sources
+from retroradar.web.queries import DealFilters
 from tests.conftest import csrf_from
 
 
@@ -97,6 +99,17 @@ def test_default_view_hides_gone_and_non_tape_listings(logged_in):
     assert "JBL" not in html  # not tape gear
     assert "JBL" in logged_in.get("/deals?relevant=&avail=all").text
     assert "CT-F1250" in logged_in.get("/deals?avail=gone").text
+
+
+def test_unticking_tape_gear_only_sticks(logged_in):
+    _seed(logged_in)
+    # The filter form sends f=1 and leaves an unticked checkbox out entirely.
+    assert "JBL" in logged_in.get("/deals?f=1&q=&avail=all&sort=newest").text
+    assert "JBL" not in logged_in.get("/deals?avail=all").text  # no form involved: the default applies
+    # "Show more" links are built with query_string and must keep the box unticked.
+    flt = DealFilters.from_query(QueryParams("f=1&avail=all"))
+    more = DealFilters.from_query(QueryParams(flt.query_string(offset=48)))
+    assert flt.relevant == more.relevant == "" and more.offset == 48
 
 
 def test_cards_show_a_quirk_for_tape_gear_only(logged_in):

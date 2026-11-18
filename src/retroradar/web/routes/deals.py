@@ -12,7 +12,7 @@ from retroradar.pipeline.valuation import Assumptions, assess_all
 from retroradar.sources.registry import adapter_classes
 from retroradar.web.auth import require_user, verify_csrf
 from retroradar.web.deps import get_db, is_htmx, render
-from retroradar.web.queries import BRAND_OPTIONS, PAGE_SIZE, DealFilters, find_deals
+from retroradar.web.queries import BRAND_OPTIONS, PAGE_SIZE, DealFilters, DisplaySettings, find_deals
 
 router = APIRouter(dependencies=[Depends(require_user)])
 
@@ -23,7 +23,7 @@ def _source_options(session: Session) -> list[Source]:
 
 @router.get("/deals")
 def deals(request: Request, session: Session = Depends(get_db)):
-    flt = DealFilters.from_query(request.query_params)
+    flt = DealFilters.from_query(request.query_params, DisplaySettings.load(session))
     listings, total = find_deals(session, flt)
     ctx = {
         "nav": "deals",

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Settings</h1>
+    <p class="muted">Costs used for profit estimates, when and where the daily sweep runs, and how Deals opens.</p>
+  </div>
+</header>
+
+{% macro section_head(key, title, intro) -%}
+<div class="panel-head">
+  <div><h2>{{ title }}</h2><p class="muted">{{ intro }}</p></div>
+  {% if errors.get(key) %}<span class="settings-error" role="alert">{{ errors[key] }}</span>
+  {% elif saved == key %}<span class="settings-saved" role="status">Saved</span>{% endif %}
+</div>
+{%- endmacro %}
+
+<section class="panel settings-section" id="costs">
+  {{ section_head('costs', 'Costs & fees', 'Used for every fix-and-resell estimate on the Broken tab. Repair cost can still be changed per item on its details page.') }}
+  <form method="post" action="/settings/costs" class="settings-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+    {% for name, label, unit in assumption_fields %}
+    <div class="field">
+      <label for="a-{{ name }}">{{ label }}{% if unit %} ({{ unit }}){% endif %}</label>
+      <input id="a-{{ name }}" type="number" step="any" min="0" name="{{ name }}" value="{{ '%g' | format(assumptions[name]) }}">
+    </div>
+    {% endfor %}
+    <div class="settings-foot">
+      <p class="muted">Profit = working price − haggle discount − selling fee − repair − shipping − asking price.
+        Max bid also leaves your target margin.</p>
+      <button class="btn btn-primary" type="submit">Save costs</button>
+    </div>
+  </form>
+</section>
+
+<section class="panel settings-section" id="sweep">
+  {{ section_head('sweep', 'Daily sweep', 'One sweep a day, never two requests at once to the same site. The worker applies changes within a minute.') }}
+  <form method="post" action="/settings/sweep" class="settings-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+    <div class="field">
+      <span class="label">Daily sweep</span>
+      <label class="check"><input type="checkbox" name="enabled" value="1" {% if sweep.enabled %}checked{% endif %}> Run every day</label>
+    </div>
+    <div class="field">
+      <label for="s-time">Time (Bucharest)</label>
+      <input id="s-time" type="time" name="time" value="{{ sweep.time }}" required>
+    </div>
+    <div class="field">
+      <label for="s-catchup">Catch up until</label>
+      <input id="s-catchup" type="time" name="catchup_until" value="{{ sweep.catchup_until }}" required>
+    </div>
+    <div class="field">
+      <label for="s-verify">Ad pages checked per site</label>
+      <input id="s-verify" type="number" min="0" max="100" step="1" name="verify_cap" value="{{ sweep.verify_cap }}">
+    </div>
+    <div class="field">
+      <label for="s-parallel">Sites swept at once</label>
+      <input id="s-parallel" type="number" min="1" max="8" step="1" name="parallel" value="{{ sweep.parallel }}">
+    </div>
+    <div class="settings-foot">
+      <p class="muted">{% if next_run %}Next sweep: {{ next_run | local }}.{% else %}The daily sweep is off; “Run sweep now” on the Sources page still works.{% endif %}
+        If the computer was off at sweep time, it runs on start-up until the catch-up time.</p>
+      <button class="btn btn-primary" type="submit">Save sweep</button>
+    </div>
+  </form>
+</section>
+
+<section class="panel settings-section" id="sources">
+  {{ section_head('sources', 'Marketplaces', 'Sweeps (daily, “Run sweep now” and the command line) only visit the ticked sites. Listings already collected stay.') }}
+  <form method="post" action="/settings/sources">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+    <div class="source-toggles">
+      {% for s in automated %}{% set run = runs.get(s.id) %}
+      <label class="check">
+        <input type="checkbox" name="enabled" value="{{ s.key }}" {% if s.enabled %}checked{% endif %}>
+        <span>{{ s.name }} <small class="mono">{{ s.country }}{% if run %} · last run {{ run.status | lower }} {{ run.started_at | age }}{% else %} · never run{% endif %}</small></span>
+      </label>
+      {% endfor %}
+      {% for s in manual %}
+      <span class="check is-off" title="{{ s.status_note }}"><input type="checkbox" disabled> <span>{{ s.name }} <small class="mono">{{ s.country }} · not automated</small></span></span>
+      {% endfor %}
+    </div>
+    <div class="settings-foot">
+      <p class="muted">Greyed-out sites can't be collected automatically; the Sources page says why.</p>
+      <button class="btn btn-primary" type="submit">Save marketplaces</button>
+    </div>
+  </form>
+</section>
+
+<section class="panel settings-section" id="display">
+  {{ section_head('display', 'Display', 'How Deals opens when the address has no filters (a fresh visit or “Reset filters”). The Broken tab uses the region, availability and tape-gear defaults.') }}
+  <form method="post" action="/settings/display" class="settings-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+    <div class="field">
+      <span class="label">Region</span>
+      <div class="seg">
+        {% for value, label in regions %}
+        <label class="seg-opt"><input type="radio" name="region" value="{{ value }}" {% if display.region == value %}checked{% endif %}><span>{{ label }}</span></label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="field">
+      <label for="d-avail">Availability</label>
+      <select id="d-avail" name="avail">
+        {% for value, label in availability %}<option value="{{ value }}" {% if display.avail == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="d-sort">Sort by</label>
+      <select id="d-sort" name="sort">
+        {% for value, label in sorts.items() %}<option value="{{ value }}" {% if display.sort == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <span class="label">Cards</span>
+      <label class="check"><input type="checkbox" name="relevant" value="1" {% if display.relevant %}checked{% endif %}> Tape gear only</label>
+      <label class="check"><input type="checkbox" name="show_quirks" value="1" {% if display.show_quirks %}checked{% endif %}> Show the “worth knowing” note</label>
+    </div>
+    <div class="settings-foot">
+      <p class="muted">Filters you pick on the Deals page still win; these are only the starting point.</p>
+      <button class="btn btn-primary" type="submit">Save display</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

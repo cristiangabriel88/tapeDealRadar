@@ -22,7 +22,9 @@ from retroradar.sources.registry import sync_sources
 from retroradar.timeutil import format_local, humanize_age
 from retroradar.web.auth import LoginRequired, csrf_token
 from retroradar.web.format import money, signed, state_meta
+from retroradar.web.queries import DisplaySettings
 from retroradar.web.routes import auth, broken, deals, pages
+from retroradar.web.routes import settings as settings_routes
 
 WEB_DIR = Path(__file__).parent
 log = logging.getLogger(__name__)
@@ -75,7 +77,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         csrf_token=csrf_token,
         config_problems=settings.problems(),
         has_pending=pages.has_pending,
-        quirk=quirk,
+        # The web is one process and only the Settings page changes this, so app.state is the source of truth.
+        quirk=lambda title: quirk(title) if app.state.show_quirks else None,
         state_meta=state_meta,
     )
     templates.env.filters.update(age=humanize_age, local=format_local, money=money, signed=signed)
@@ -85,6 +88,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     try:
         with session_scope(app.state.session_factory) as session:
             sync_sources(session)
+            app.state.show_quirks = DisplaySettings.load(session).show_quirks
     except OperationalError:
         log.error("database is not initialised; run `retroradar migrate` first")
         raise
@@ -123,4 +127,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(pages.router)
     app.include_router(deals.router)
     app.include_router(broken.router)
+    app.include_router(settings_routes.router)
     return app

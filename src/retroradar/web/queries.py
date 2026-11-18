@@ -10,6 +10,7 @@ from sqlalchemy import Select, and_, case, func, not_, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from retroradar.models import Availability, Listing, Source
+from retroradar.models.settings import load_dataclass, save_dataclass
 from retroradar.pipeline.relevance import BRANDS, is_relevant
 from retroradar.pipeline.repair import is_junk
 from retroradar.pipeline.valuation import Assessment, Assumptions, assess_all, difficulty_at_most
@@ -52,6 +53,32 @@ def _brand_pattern(brands: list[str]) -> str:
     return r"(?i)\b(" + "|".join(words) + r")\b"  # inline flag: SQLite's REGEXP ignores regexp_match(flags=)
 
 
+DISPLAY_KEY = "display.settings"
+
+
+@dataclass
+class DisplaySettings:
+    """Defaults for a fresh Deals page (no filters in the URL), set on the Settings page."""
+
+    region: str = ""  # "", RO, EU
+    avail: str = "live"
+    sort: str = "newest"
+    relevant: str = "1"
+    show_quirks: bool = True
+
+    @classmethod
+    def load(cls, session: Session) -> DisplaySettings:
+        return load_dataclass(session, cls, DISPLAY_KEY)
+
+    def save(self, session: Session) -> None:
+        save_dataclass(session, self, DISPLAY_KEY)
+
+
+# Checkboxes: a browser leaves an unticked one out of the query, so once the filter form (or a "Show more" link
+# built from it, both carrying f=1) is in play, a missing checkbox means "off" rather than "use the default".
+CHECKBOXES = ("relevant", "drops")
+
+
 @dataclass
 class DealFilters:
     q: str = ""
@@ -67,14 +94,18 @@ class DealFilters:
     offset: int = 0
 
     @classmethod
-    def from_query(cls, params) -> DealFilters:
-        values: dict = {}
+    def from_query(cls, params, defaults: DisplaySettings | None = None) -> DealFilters:
+        """Filters from the URL; whatever the URL doesn't set comes from `defaults` (then the class defaults)."""
+        values: dict = {name: getattr(defaults, name) for name in cls.defaultable()} if defaults else {}
+        submitted = "f" in params
         for f in fields(cls):
             if f.name == "brand":
                 values["brand"] = [b for b in params.getlist("brand") if b in BRAND_OPTIONS]
             elif f.name in params:
                 raw = params.get(f.name)
                 values[f.name] = int(raw) if f.name == "offset" and str(raw).isdigit() else raw
+            elif submitted and f.name in CHECKBOXES:
+                values[f.name] = ""
         flt = cls(**values)
         if flt.sort not in cls.sorts():
             flt.sort = cls.sort
@@ -84,11 +115,17 @@ class DealFilters:
     def sorts(cls) -> dict[str, str]:
         return DEAL_SORT_LABELS
 
+    @classmethod
+    def defaultable(cls) -> tuple[str, ...]:
+        """Fields whose default comes from the Settings page."""
+        return ("region", "avail", "relevant", "sort")
+
     def query_string(self, **overrides) -> str:
         from urllib.parse import urlencode
 
         data = {f.name: getattr(self, f.name) for f in fields(self)} | overrides
-        return urlencode({k: v for k, v in data.items() if v not in ("", 0, None, [])}, doseq=True)
+        kept = {k: v for k, v in data.items() if v not in ("", 0, None, [])}
+        return urlencode({"f": 1} | kept, doseq=True)
 
 
 def _price(value: str) -> float | None:
@@ -158,6 +195,10 @@ class BrokenFilters(DealFilters):
     @classmethod
     def sorts(cls) -> dict[str, str]:
         return BROKEN_SORT_LABELS
+
+    @classmethod
+    def defaultable(cls) -> tuple[str, ...]:
+        return ("region", "avail", "relevant")  # the Broken tab keeps its own sort
 
 
 def find_broken(

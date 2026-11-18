@@ -36,21 +36,23 @@ def _cmd_worker(_args) -> int:
 
 
 def _cmd_sweep(args) -> int:
-    from retroradar.db import make_engine, make_session_factory
-    from retroradar.jobs.sweep import SweepAlreadyRunning, SweepOptions, run_sweep
+    from retroradar.db import make_engine, make_session_factory, session_scope
+    from retroradar.jobs.sweep import SweepAlreadyRunning, SweepSettings, run_sweep
 
     settings = get_settings()
     configure_logging("WARNING")  # progress lines are printed; keep logs for real problems
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     factory = make_session_factory(make_engine(settings))
-    options = SweepOptions(
-        sources=args.source or None,
-        include_daily=True if args.daily else (False if args.no_daily else None),
-        verify=not args.no_verify,
-        verify_cap=args.verify_cap,
-        trigger="cli",
-    )
+    with session_scope(factory) as s:
+        options = SweepSettings.load(s).options(
+            sources=args.source or None,
+            include_daily=True if args.daily else (False if args.no_daily else None),
+            verify=not args.no_verify,
+            trigger="cli",
+        )
+    if args.verify_cap is not None:
+        options.verify_cap = args.verify_cap
     try:
         result = run_sweep(factory, options, progress=lambda m: print(m, flush=True))
     except SweepAlreadyRunning as exc:
@@ -149,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     daily.add_argument("--daily", action="store_true", help="force the model/keyword searches")
     daily.add_argument("--no-daily", action="store_true", help="skip the model/keyword searches")
     sw.add_argument("--no-verify", action="store_true", help="skip ad-page availability checks")
-    sw.add_argument("--verify-cap", type=int, default=25, help="max ad pages checked per source (default 25)")
+    sw.add_argument("--verify-cap", type=int, help="max ad pages checked per source (default: as on Settings)")
     sw.set_defaults(func=_cmd_sweep)
     rc = sub.add_parser("recheck", help="re-check one listing's availability (one request)")
     rc.add_argument("listing_id", type=int)
