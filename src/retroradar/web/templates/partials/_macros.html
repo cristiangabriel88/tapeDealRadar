@@ -37,9 +37,11 @@
 
 {% macro price_block(l, rates=none) -%}
 <div class="price mono">
-  <span class="price-now">{{ l.price | money(l.currency) }}</span>
   {%- if rates and l.price is not none and l.currency not in (none, 'RON') and rates.get(l.currency) %}
-  <span class="price-note">≈ {{ (l.price * rates[l.currency]) | round | money('RON') }}</span>
+  <span class="price-now" title="Converted at today's rate">≈ {{ (l.price * rates[l.currency]) | round | money('RON') }}</span>
+  <span class="price-orig">{{ l.price | money(l.currency) }}</span>
+  {%- else %}
+  <span class="price-now">{{ l.price | money(l.currency) }}</span>
   {%- endif %}
   {%- if l.price_dropped %}
   <s class="price-was">{{ l.previous_price | money(l.currency) }}</s>

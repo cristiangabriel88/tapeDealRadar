@@ -32,6 +32,7 @@ def test_foreign_pickup_only_ads_are_hidden(logged_in):
     assert "Akai GX-F91" in html  # Romania: pickup is fine
     assert "CT-S620" in html  # abroad, ships
     assert "≈ 450 RON" in html  # 90 EUR at 5.0
+    assert html.index("≈ 450 RON") < html.index('<span class="price-orig">90')  # lei first, original after
     assert "RS-B605" not in html  # abroad, the ad says pickup only (ad text in German is still caught)
     assert "TC-K 61" not in html  # abroad, pickup only in the title
 
