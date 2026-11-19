@@ -1,12 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Settings{% endblock %}
+{% block head %}<script src="{{ asset('js/appearance.js') }}" defer></script>{% endblock %}
 {% block content %}
 <header class="page-head">
   <div>
     <h1>Settings</h1>
-    <p class="muted">Costs used for profit estimates, when and where the daily sweep runs, and how Deals opens.</p>
+    <p class="muted">Costs used for profit estimates, when and where the daily sweep runs, how Deals opens, and how the app looks.</p>
   </div>
 </header>
+
+<nav class="settings-nav" aria-label="Settings sections">
+  <a href="#costs">Costs</a><a href="#sweep">Sweep</a><a href="#sources">Marketplaces</a><a href="#display">Display</a><a href="#appearance">Appearance</a>
+</nav>
 
 {% macro section_head(key, title, intro) -%}
 <div class="panel-head">
@@ -120,6 +125,71 @@
     <div class="settings-foot">
       <p class="muted">Filters you pick on the Deals page still win; these are only the starting point.</p>
       <button class="btn btn-primary" type="submit">Save display</button>
+    </div>
+  </form>
+</section>
+<section class="panel settings-section" id="appearance">
+  {{ section_head('appearance', 'Appearance', 'The font and every colour of both themes. Changes preview on this page as you pick them; save to keep them.') }}
+  <form method="post" action="/settings/appearance" class="appearance" data-appearance>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+    <fieldset>
+      <legend class="label">Font</legend>
+      <div class="font-grid">
+        {% for key, (label, family) in fonts.items() %}
+        <label class="font-tile font-{{ key }}">
+          <input type="radio" name="font" value="{{ key }}" data-family="{{ family }}" {% if appearance.font == key %}checked{% endif %}>
+          <span class="font-name">{{ label }}</span>
+          <span class="font-sample">1 257 lei</span>
+          <span class="font-chars">Ăă Ââ Îî Șș Țț Øø Łł</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend class="label">Colours</legend>
+      <div class="colors-head">
+        <div class="field">
+          <span class="label">Editing</span>
+          <div class="seg">
+            {% for t in themes %}
+            <label class="seg-opt"><input type="radio" name="editing" value="{{ t }}" data-edit-theme {% if loop.first %}checked{% endif %}><span>{{ t | capitalize }} theme</span></label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Accent presets</span>
+          <div class="presets">
+            {% for name, dark, light in accent_presets %}
+            <button type="button" class="preset" data-preset-dark="{{ dark }}" data-preset-light="{{ light }}" title="{{ name }}: sets the accent of both themes">
+              <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 0a9 9 0 0 0 0 18z" fill="{{ dark }}"/><path d="M9 0a9 9 0 0 1 0 18z" fill="{{ light }}"/></svg>{{ name }}
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% for t in themes %}{% set pal = appearance.palette(t) %}
+      <div class="palette" data-palette="{{ t }}">
+        <h3>{{ t | capitalize }} theme</h3>
+        <div class="color-list">
+          {% for name, (label, hint) in color_fields.items() %}
+          <div class="color-row">
+            <label for="c-{{ t }}-{{ name }}"><span>{{ label }}</span><small>{{ hint }}</small></label>
+            <input type="color" id="c-{{ t }}-{{ name }}" name="{{ t }}_{{ name }}" value="{{ pal[name] }}" data-var="{{ css_var(name) }}">
+            <input type="text" class="hex" value="{{ pal[name] }}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="{{ label }}, hex code" data-hex>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </fieldset>
+
+    <div class="settings-foot">
+      <p class="muted">Tints, hover shades and borders follow these colours automatically. Your light or dark pick is remembered per browser.</p>
+      <div class="settings-foot-actions">
+        <button class="btn btn-ghost" type="submit" name="reset" value="1">Reset to defaults</button>
+        <button class="btn btn-primary" type="submit">Save appearance</button>
+      </div>
     </div>
   </form>
 </section>

@@ -9,7 +9,7 @@
           <td class="mono">{{ j.id }}</td>
           <td class="mono">{{ j.kind }}</td>
           <td><span class="pill pill-{{ {'DONE': 'ok', 'FAILED': 'bad', 'RUNNING': 'warn'}.get(j.status, 'mute') }}">
-            <span class="dot" aria-hidden="true"></span>{{ j.status }}</span></td>
+            <span class="dot" aria-hidden="true"></span>{{ j.status | capitalize }}</span></td>
           <td class="mono">{{ j.requested_at | age }}</td>
           <td class="muted">{{ j.error or (j.result if j.result is not none else '') }}</td>
         </tr>

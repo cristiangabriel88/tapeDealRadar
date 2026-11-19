@@ -6,11 +6,14 @@
   <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
   <title>{% block title %}RetroRadar{% endblock %} · RetroRadar</title>
   <link rel="icon" href="{{ asset('img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
   <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  <link rel="stylesheet" href="{{ appearance_href() }}">
   <script src="{{ asset('js/theme.js') }}"></script>
   <script src="{{ asset('js/htmx.min.js') }}" defer></script>
   {% block head %}{% endblock %}
 </head>
+{% from "partials/_icons.html" import icon %}
 {% set nav = nav | default('') %}
 <body hx-headers='{"X-CSRF-Token": "{{ csrf_token(request) }}"}'>
   {% if demo_mode %}
@@ -19,8 +22,8 @@
   {% block shell %}
   <div class="shell">
     <nav class="rail" aria-label="Main">
-      <a class="brand" href="/">
-        <img src="{{ asset('img/favicon.svg') }}" alt="" width="28" height="28">
+      <a class="brand" href="/" title="RetroRadar">
+        <img src="{{ asset('img/favicon.svg') }}" alt="" width="30" height="30">
         <span>RetroRadar</span>
       </a>
       {% set items = [
@@ -36,23 +39,23 @@
         {% for key, href, label, ready in items %}
         <li>
           {% if ready %}
-          <a href="{{ href }}" class="rail-link{% if nav == key %} is-active{% endif %}"
-             {% if nav == key %}aria-current="page"{% endif %}>{{ label }}</a>
+          <a href="{{ href }}" class="rail-link{% if nav == key %} is-active{% endif %}" title="{{ label }}"
+             {% if nav == key %}aria-current="page"{% endif %}>{{ icon(key) }}<span class="rail-label">{{ label }}</span></a>
           {% else %}
-          <span class="rail-link is-disabled" title="Arrives in a later milestone">{{ label }}<small>soon</small></span>
+          <span class="rail-link is-disabled" title="{{ label }} arrives in a later milestone">{{ icon(key) }}<span class="rail-label">{{ label }}</span><small>soon</small></span>
           {% endif %}
         </li>
         {% endfor %}
       </ul>
       <div class="rail-foot">
-        <button type="button" class="btn btn-ghost btn-sm" data-theme-toggle>Toggle theme</button>
+        <button type="button" class="rail-link" data-theme-toggle title="Switch between light and dark">{{ icon('theme') }}<span class="rail-label">Light or dark</span></button>
         {% if auth_enabled %}
         <form method="post" action="/logout">
           <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
-          <button type="submit" class="btn btn-ghost btn-sm">Log out</button>
+          <button type="submit" class="rail-link" title="Log out">{{ icon('logout') }}<span class="rail-label">Log out</span></button>
         </form>
         {% endif %}
-        <span class="muted mono">v{{ app_version }}</span>
+        <span class="version">v{{ app_version }}</span>
       </div>
     </nav>
 
@@ -67,10 +70,9 @@
     </main>
 
     <nav class="bottombar" aria-label="Main (mobile)">
-      <a href="/" class="{% if nav == 'dashboard' %}is-active{% endif %}">Dashboard</a>
-      <a href="/deals" class="{% if nav == 'deals' %}is-active{% endif %}">Deals</a>
-      <a href="/broken" class="{% if nav == 'broken' %}is-active{% endif %}">Broken</a>
-      <a href="/sources" class="{% if nav == 'sources' %}is-active{% endif %}">Sources</a>
+      {% for key, href, label in [('dashboard', '/', 'Dashboard'), ('deals', '/deals', 'Deals'), ('broken', '/broken', 'Broken'), ('sources', '/sources', 'Sources'), ('settings', '/settings', 'Settings')] %}
+      <a href="{{ href }}" class="{% if nav == key %}is-active{% endif %}"{% if nav == key %} aria-current="page"{% endif %}>{{ icon(key, 22) }}{{ label }}</a>
+      {% endfor %}
     </nav>
   </div>
   {% endblock %}

@@ -36,7 +36,7 @@
 {% endfor %}
 
 <section class="panel">
-  <div class="panel-head"><h2>Newest tape gear</h2><a class="btn btn-ghost btn-sm" href="/deals">All deals →</a></div>
+  <div class="panel-head"><h2>Newest tape gear</h2><a class="btn btn-ghost btn-sm" href="/deals">All deals</a></div>
   {% if latest %}
   <div class="grid">{% for l in latest %}{{ listing_card(l, none, rates) }}{% endfor %}</div>
   {% else %}
@@ -46,7 +46,7 @@
 
 {% if drops %}
 <section class="panel">
-  <div class="panel-head"><h2>Price drops</h2><a class="btn btn-ghost btn-sm" href="/deals?drops=1&sort=drop">All price drops →</a></div>
+  <div class="panel-head"><h2>Price drops</h2><a class="btn btn-ghost btn-sm" href="/deals?drops=1&sort=drop">All price drops</a></div>
   <div class="grid">{% for l in drops %}{{ listing_card(l, none, rates) }}{% endfor %}</div>
 </section>
 {% endif %}

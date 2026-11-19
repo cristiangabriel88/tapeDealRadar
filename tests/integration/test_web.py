@@ -46,7 +46,7 @@ def test_ping_worker_requires_csrf_and_enqueues(logged_in):
     token = csrf_from(logged_in.get("/sources").text)
     resp = logged_in.post("/jobs/ping", headers={"X-CSRF-Token": token, "HX-Request": "true"})
     assert resp.status_code == 200
-    assert "PENDING" in resp.text and 'hx-trigger="every 2s"' in resp.text
+    assert "Pending" in resp.text and 'hx-trigger="every 2s"' in resp.text
 
 
 def test_logout(logged_in):

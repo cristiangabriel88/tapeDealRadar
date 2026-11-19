@@ -1,9 +1,12 @@
+from pathlib import Path
+
 from sqlalchemy import select
 
 from retroradar.db import session_scope
 from retroradar.jobs.sweep import SweepSettings
 from retroradar.models import Source
 from retroradar.pipeline.valuation import Assumptions
+from retroradar.web.appearance import DEFAULT_COLORS, Appearance, accent_ink
 from retroradar.web.queries import DisplaySettings
 from tests.conftest import csrf_from
 from tests.integration.test_web_broken import _seed as seed_broken
@@ -22,14 +25,14 @@ def _load(client, cls):
 
 def test_settings_page_has_every_section(logged_in):
     html = logged_in.get("/settings").text
-    for section in ("costs", "sweep", "sources", "display"):
+    for section in ("costs", "sweep", "sources", "display", "appearance"):
         assert f'id="{section}"' in html and f'action="/settings/{section}"' in html
     assert '<a href="/settings" class="rail-link is-active"' in html
     assert "Next sweep:" in html
 
 
 def test_every_section_needs_csrf(logged_in):
-    for section in ("costs", "sweep", "sources", "display"):
+    for section in ("costs", "sweep", "sources", "display", "appearance"):
         assert logged_in.post(f"/settings/{section}", data={}).status_code == 403
 
 
@@ -71,3 +74,46 @@ def test_display_defaults_shape_a_fresh_deals_page(logged_in):
     assert "WM-DD9" in html and "Akai GX-F91" not in html  # Europe only
     assert 'class="quirk"' not in html  # quirk line switched off
     assert "Akai GX-F91" in logged_in.get("/deals?region=RO").text  # the URL still wins
+
+
+def _colors(**changes: str) -> dict:
+    form = {f"{t}_{k}": v for t in ("dark", "light") for k, v in DEFAULT_COLORS[t].items()}
+    return form | changes
+
+
+def test_appearance_defaults_match_app_css():
+    css = (Path(__file__).resolve().parents[2] / "src/retroradar/web/static/css/app.css").read_text(encoding="utf-8")
+    for theme, selector in (("dark", ':root[data-theme="dark"] {'), ("light", ':root[data-theme="light"] {')):
+        block = css.split(selector, 1)[1].split("}", 1)[0]
+        for name, value in DEFAULT_COLORS[theme].items():
+            assert f"--{name.replace('_', '-')}: {value};" in block, (theme, name)
+        assert f"--accent-ink: {accent_ink(DEFAULT_COLORS[theme]['accent'])};" in block
+
+
+def test_appearance_changes_the_stylesheet_every_page_loads(logged_in):
+    href = logged_in.get("/").text.split('href="/appearance.css', 1)[1].split('"', 1)[0]
+    assert logged_in.get("/appearance.css").text.strip() == ""  # defaults: nothing to override
+    resp = _post(logged_in, "/settings/appearance", _colors(font="geist", dark_accent="#5EA8FF", light_bg="#fafafa"))
+    assert resp.status_code == 303 and resp.headers["location"] == "/settings?saved=appearance#appearance"
+    a = _load(logged_in, Appearance)
+    assert a.font == "geist" and a.dark["accent"] == "#5ea8ff" and a.light["bg"] == "#fafafa"
+    css = logged_in.get("/appearance.css").text
+    assert '--font-sans: "Geist"' in css
+    assert ':root[data-theme="dark"] { --accent: #5ea8ff; --accent-ink: #161310; }' in css
+    assert ':root[data-theme="light"] { --bg: #fafafa; }' in css
+    assert href not in logged_in.get("/").text  # new URL, so browsers fetch the new colours
+
+
+def test_appearance_rejects_bad_colours_and_can_reset(logged_in):
+    resp = _post(logged_in, "/settings/appearance", _colors(font="nope", light_text="red"))
+    assert resp.status_code == 400 and "Text (light)" in resp.text
+    assert _load(logged_in, Appearance) == Appearance()  # nothing stored
+    _post(logged_in, "/settings/appearance", _colors(dark_bg="#000000"))
+    assert _load(logged_in, Appearance).dark["bg"] == "#000000"
+    _post(logged_in, "/settings/appearance", {"reset": "1"})
+    assert _load(logged_in, Appearance) == Appearance()
+
+
+def test_appearance_stylesheet_is_public(client):
+    resp = client.get("/appearance.css")
+    assert resp.status_code == 200 and resp.headers["content-type"].startswith("text/css")

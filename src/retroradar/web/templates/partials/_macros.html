@@ -1,6 +1,6 @@
 {% macro health_badge(health) -%}
 {%- set tone = {'HEALTHY': 'ok', 'DEGRADED': 'warn', 'BLOCKED': 'bad', 'SUSPENDED': 'warn', 'DISABLED': 'mute'}.get(health, 'mute') -%}
-<span class="pill pill-{{ tone }}"><span class="dot" aria-hidden="true"></span>{{ health | replace('_', ' ') }}</span>
+<span class="pill pill-{{ tone }}"><span class="dot" aria-hidden="true"></span>{{ health | replace('_', ' ') | capitalize }}</span>
 {%- endmacro %}
 
 {% macro kpi(label, value, hint=None) -%}
@@ -93,16 +93,14 @@
 <article class="card">
   <a class="card-media" href="/listing/{{ l.id }}" tabindex="-1" aria-hidden="true">
     {% if l.image_url %}<img src="{{ l.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">
-    {% else %}<span class="card-noimg">no photo</span>{% endif %}
+    {% else %}<span class="card-noimg">No photo</span>{% endif %}
+    <span class="card-source">{{ l.source.name }}</span>
   </a>
   <div class="card-body">
-    <div class="card-meta">
-      <span class="source-tag">{{ l.source.name }}</span>
-      <span>{{ l.city or 'Location not stated' }}{% if l.region and l.region != l.city %}, {{ l.region }}{% endif %}</span>
-    </div>
-    <h3 class="card-title"><a href="/listing/{{ l.id }}">{{ l.title }}</a></h3>
-    {{ quirk_line(l) }}
     {{ price_block(l, rates) }}
+    <h3 class="card-title"><a href="/listing/{{ l.id }}">{{ l.title }}</a></h3>
+    <p class="card-place">{{ l.city or 'Location not stated' }}{% if l.region and l.region != l.city %}, {{ l.region }}{% endif %}</p>
+    {{ quirk_line(l) }}
     {{ state_pill(l) }}
     {% if a %}{{ repair_block(l, a) }}{% endif %}
     <dl class="card-facts">
@@ -113,7 +111,8 @@
     </dl>
   </div>
   <div class="card-actions">
-    <a class="btn btn-primary btn-sm" href="{{ l.canonical_url }}" target="_blank" rel="noopener noreferrer">Open on {{ l.source.name }} ↗</a>
+    <a class="btn btn-primary btn-sm" href="{{ l.canonical_url }}" target="_blank" rel="noopener noreferrer"
+       title="Open on {{ l.source.name }} (new tab)" aria-label="Open on {{ l.source.name }} (new tab)">Open ad ↗</a>
     <a class="btn btn-sm" href="/listing/{{ l.id }}">Details</a>
   </div>
 </article>

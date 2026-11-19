@@ -18,7 +18,7 @@ from retroradar.timeutil import utcnow
 
 LIVE_STATES = (Availability.VERIFIED_ACTIVE, Availability.LIKELY_ACTIVE, Availability.USER_CAPTURED)
 GONE_STATES = (Availability.SOLD, Availability.EXPIRED, Availability.REMOVED)
-PAGE_SIZE = 48
+PAGE_SIZE = 50  # ten rows of five cards
 
 # Pickup-only ads from outside Romania are never shown: collecting them in person doesn't pay.
 VISIBLE = not_(and_(Listing.pickup_only.is_(True), Listing.country != "RO"))

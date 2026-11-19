@@ -1,4 +1,4 @@
-"""Settings page: costs & fees, the daily sweep, which marketplaces are swept, and Deals display defaults.
+"""Settings page: costs & fees, the daily sweep, which marketplaces are swept, Deals display defaults and appearance.
 
 Each section is its own form. A good save redirects back with "Saved"; a bad one re-renders the page with the
 problem shown on that section and nothing stored.
@@ -16,6 +16,7 @@ from retroradar.jobs.worker import parse_hm, sweep_trigger
 from retroradar.models import Source, SourceMode
 from retroradar.pipeline.valuation import Assumptions, user_fields
 from retroradar.timeutil import LOCAL_TZ, utcnow
+from retroradar.web.appearance import ACCENT_PRESETS, COLOR_FIELDS, FONTS, HEX, THEMES, Appearance, css_var
 from retroradar.web.auth import require_user, verify_csrf
 from retroradar.web.deps import get_db, render
 from retroradar.web.format import parse_number
@@ -34,10 +35,16 @@ ASSUMPTION_FIELDS = [
 ]
 REGIONS = [("", "All"), ("RO", "Romania"), ("EU", "Europe")]
 AVAILABILITY = [("live", "Live"), ("verified", "Verified only"), ("all", "All"), ("gone", "Gone")]
-SECTIONS = ("costs", "sweep", "sources", "display")
+SECTIONS = ("costs", "sweep", "sources", "display", "appearance")
 
 
-def _page(request: Request, session: Session, errors: dict[str, str] | None = None, status: int = 200):
+def _page(
+    request: Request,
+    session: Session,
+    errors: dict[str, str] | None = None,
+    status: int = 200,
+    appearance: Appearance | None = None,
+):
     sweep = SweepSettings.load(session)
     next_run = sweep_trigger(sweep).get_next_fire_time(None, utcnow().astimezone(LOCAL_TZ)) if sweep.enabled else None
     sources = list(session.scalars(select(Source).order_by(Source.sort_order)))
@@ -60,6 +67,13 @@ def _page(request: Request, session: Session, errors: dict[str, str] | None = No
             "regions": REGIONS,
             "availability": AVAILABILITY,
             "sorts": DEAL_SORT_LABELS,
+            # A rejected appearance form re-renders with what was typed, so nothing has to be picked again.
+            "appearance": appearance or Appearance.load(session),
+            "fonts": FONTS,
+            "themes": THEMES,
+            "color_fields": COLOR_FIELDS,
+            "css_var": css_var,
+            "accent_presets": ACCENT_PRESETS,
         },
         status_code=status,
     )
@@ -138,3 +152,27 @@ async def save_display(request: Request, session: Session = Depends(get_db)):
     display.save(session)
     request.app.state.show_quirks = display.show_quirks
     return _saved("display")
+
+
+@router.post("/settings/appearance", dependencies=[Depends(verify_csrf)])
+async def save_appearance(request: Request, session: Session = Depends(get_db)):
+    form = await request.form()
+    appearance = Appearance()
+    if form.get("reset") != "1":
+        font = form.get("font", "")
+        appearance.font = font if font in FONTS else appearance.font
+        bad = []
+        for theme in THEMES:
+            palette = appearance.palette(theme)
+            for name in COLOR_FIELDS:
+                value = str(form.get(f"{theme}_{name}", "")).strip().lower()
+                if HEX.match(value):
+                    palette[name] = value
+                else:
+                    bad.append(f"{COLOR_FIELDS[name][0]} ({theme})")
+        if bad:
+            problem = f"Colours look like #ffab38; check {', '.join(bad)}."
+            return _page(request, session, errors={"appearance": problem}, status=400, appearance=appearance)
+    appearance.save(session)
+    request.app.state.appearance_css = appearance.stylesheet()
+    return _saved("appearance")

@@ -7,7 +7,7 @@ import mimetypes
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
@@ -20,6 +20,7 @@ from retroradar.db import make_engine, make_session_factory, session_scope
 from retroradar.pipeline.quirks import quirk
 from retroradar.sources.registry import sync_sources
 from retroradar.timeutil import format_local, humanize_age
+from retroradar.web.appearance import Appearance, stylesheet_href
 from retroradar.web.auth import LoginRequired, csrf_token
 from retroradar.web.format import money, signed, state_meta
 from retroradar.web.queries import DisplaySettings
@@ -79,6 +80,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         has_pending=pages.has_pending,
         # The web is one process and only the Settings page changes this, so app.state is the source of truth.
         quirk=lambda title: quirk(title) if app.state.show_quirks else None,
+        appearance_href=lambda: stylesheet_href(app.state.appearance_css),
         state_meta=state_meta,
     )
     templates.env.filters.update(age=humanize_age, local=format_local, money=money, signed=signed)
@@ -89,6 +91,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with session_scope(app.state.session_factory) as session:
             sync_sources(session)
             app.state.show_quirks = DisplaySettings.load(session).show_quirks
+            app.state.appearance_css = Appearance.load(session).stylesheet()
     except OperationalError:
         log.error("database is not initialised; run `retroradar migrate` first")
         raise
@@ -121,6 +124,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with app.state.engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         return {"status": "ok", "version": __version__, "demo": settings.demo}
+
+    # Public like /static: the login page wears the chosen colours and font too.
+    @app.get("/appearance.css", include_in_schema=False)
+    def appearance_css():
+        return Response(
+            app.state.appearance_css,
+            media_type="text/css",
+            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        )
 
     app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
     app.include_router(auth.router)

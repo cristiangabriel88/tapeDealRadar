@@ -25,7 +25,7 @@
           <td><a href="{{ s.homepage }}" target="_blank" rel="noopener noreferrer">{{ s.name }}</a></td>
           <td>{{ health_badge(s.health) }}</td>
           <td class="mono">{{ s.last_success_at | age }}</td>
-          <td>{% if run %}<span class="pill pill-{{ {'SUCCESS': 'ok', 'PARTIAL': 'warn', 'FAILED': 'bad', 'RUNNING': 'info'}.get(run.status, 'mute') }}">{{ run.status }}</span>
+          <td>{% if run %}<span class="pill pill-{{ {'SUCCESS': 'ok', 'PARTIAL': 'warn', 'FAILED': 'bad', 'RUNNING': 'info'}.get(run.status, 'mute') }}">{{ run.status | capitalize }}</span>
               <span class="muted mono">{{ run.started_at | age }}{% if run.duration_seconds %} · {{ run.duration_seconds | round | int }} s{% endif %}</span>{% else %}<span class="muted">never</span>{% endif %}</td>
           <td class="mono">{{ run.requests if run else '' }}</td>
           <td class="mono">{{ (run.listings_new ~ ' / ' ~ run.listings_seen) if run else '' }}</td>
@@ -65,7 +65,7 @@
       {% for r in history %}
         <tr>
           <td class="mono">{{ r.started_at | local }}</td><td>{{ r.source.name }}</td><td>{{ r.trigger }}</td>
-          <td><span class="pill pill-{{ {'SUCCESS': 'ok', 'PARTIAL': 'warn', 'FAILED': 'bad', 'RUNNING': 'info'}.get(r.status, 'mute') }}">{{ r.status }}</span></td>
+          <td><span class="pill pill-{{ {'SUCCESS': 'ok', 'PARTIAL': 'warn', 'FAILED': 'bad', 'RUNNING': 'info'}.get(r.status, 'mute') }}">{{ r.status | capitalize }}</span></td>
           <td class="mono">{{ r.requests }}</td><td class="mono">{{ r.listings_seen }}</td><td class="mono">{{ r.listings_new }}</td>
           <td class="mono">{{ r.listings_changed }}</td><td class="mono">{{ (r.duration_seconds | round | int ~ ' s') if r.duration_seconds is not none else '…' }}</td>
         </tr>
